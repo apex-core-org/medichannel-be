@@ -13,7 +13,7 @@ spring:
           time_zone: Asia/Colombo
   flyway:
     enabled: true
-    locations: classpath:db/migration
+    locations: classpath:db/migration,classpath:db/seed
 
 server:
   port: ${SERVER_PORT:8095}
