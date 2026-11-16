@@ -28,3 +28,5 @@ medichannel:
   admin:
     email: ${ADMIN_EMAIL:admin@medichannel.local}
     password: ${ADMIN_PASSWORD:Admin@12345}
+  seed:
+    enabled: ${SEED_ENABLED:true}

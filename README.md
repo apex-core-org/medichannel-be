@@ -1,58 +1,62 @@
-# MediChannel API
+# ⚙️ MediChannel API
 
 Spring Boot REST API for MediChannel.
 
-## Requirements
+> 📘 Full project guide (stack, demo users, architecture): **[../README.md](../README.md)**  
+> 📄 Endpoint reference: **[../docs/api.md](../docs/api.md)**  
+> 📮 Postman: **[../docs/postman/MediChannel-API.postman_collection.json](../docs/postman/MediChannel-API.postman_collection.json)**
 
-- Java 21+
-- Maven Wrapper (`mvnw`)
-- PostgreSQL database `medichannel_db`
+---
 
-## Run (dev)
+## 📋 Requirements
+
+- ☕ Java 21+
+- 📦 Maven Wrapper (`mvnw`)
+- 🐘 PostgreSQL database `medichannel_db`
+
+---
+
+## 🚀 Run (dev)
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Default port: `8095`
+Default port: **8095**
 
-## Health
+| Link | URL |
+|------|-----|
+| ❤️ Health | http://localhost:8095/api/health |
+| 📘 Swagger | http://localhost:8095/swagger-ui.html |
 
-```
-GET http://localhost:8095/api/health
-```
+---
 
-## Auth (quick)
+## 🔐 Auth (quick)
 
-```
+```text
 POST /api/auth/register   # customer self-register
 POST /api/auth/login      # JWT in body + Set-Cookie access_token
 GET  /api/auth/me         # Bearer or cookie
-POST /api/admin/users     # ADMIN only (USER_CREATE_STAFF)
+POST /api/admin/users     # DOCTOR | MANAGER | ADMIN (USER_CREATE_STAFF)
 ```
 
-API docs: [`../docs/api.md`](../docs/api.md)  
-Postman: import [`../docs/postman/MediChannel-API.postman_collection.json`](../docs/postman/MediChannel-API.postman_collection.json)
+---
 
-## Swagger UI
+## 👥 Demo logins (`SEED_ENABLED=true`)
 
-```
-http://localhost:8095/swagger-ui.html
-```
+Password for all demo roles: **`Password1`**
 
-## Configuration
+| Role | Email |
+|------|--------|
+| 🧑 Patient | `patient@medichannel.local` |
+| 🩺 Doctor | `doctor@medichannel.local` |
+| 📋 Manager | `manager@medichannel.local` |
+| 🛠️ Admin | `demo.admin@medichannel.local` |
 
-See [`.env.example`](.env.example) for the full list. Common variables:
+Bootstrap admin: `admin@medichannel.local` / `Admin@12345`
 
-| Variable | Description | Dev default |
-|----------|-------------|-------------|
-| `DATABASE_URL` | JDBC URL | `jdbc:postgresql://localhost:5432/medichannel_db` |
-| `DATABASE_USERNAME` | DB user | `postgres` |
-| `DATABASE_PASSWORD` | DB password | `1` |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated origins | `http://localhost:3000` |
-| `SERVER_PORT` | HTTP port | `8095` |
-| `SPRING_PROFILES_ACTIVE` | Profile | `dev` |
-| `JWT_SECRET` | Base64 HS256 secret | set in `application-dev.yml` |
-| `ENCRYPTION_KEY` | Base64 32-byte AES key | set in `application-dev.yml` |
-| `HMAC_KEY` | HMAC key for email/NIC hashes | set in `application-dev.yml` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Bootstrap first ADMIN | `admin@medichannel.local` / `Admin@12345` |
+---
+
+## ⚙️ Configuration
+
+See [`.env.example`](.env.example). Dev profile supplies local JWT/crypto defaults.

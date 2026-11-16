@@ -41,3 +41,5 @@ medichannel:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  seed:
+    enabled: ${SEED_ENABLED:false}
