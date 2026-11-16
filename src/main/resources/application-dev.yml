@@ -15,3 +15,16 @@ logging:
   level:
     com.medichannel.api: DEBUG
     org.springframework.web: INFO
+
+# Dev-only defaults (override via env in shared/prod environments)
+medichannel:
+  jwt:
+    secret: ${JWT_SECRET:bWVkaWNoYW5uZWwtZGV2LWp3dC1zZWNyZXQta2V5LTMyYnl0ZXMh}
+    cookie-secure: false
+    cookie-same-site: Lax
+  crypto:
+    encryption-key: ${ENCRYPTION_KEY:bWVkaWNoYW5uZWwtZGV2LWFlcy0yNTYtZ2NtLWtleSE=}
+    hmac-key: ${HMAC_KEY:medichannel-dev-hmac-key}
+  admin:
+    email: ${ADMIN_EMAIL:admin@medichannel.local}
+    password: ${ADMIN_PASSWORD:Admin@12345}

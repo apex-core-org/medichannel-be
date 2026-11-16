@@ -14,3 +14,15 @@ spring:
 logging:
   level:
     com.medichannel.api: INFO
+
+medichannel:
+  jwt:
+    secret: ${JWT_SECRET:dGVzdC1qd3Qtc2VjcmV0LWtleS1hdC1sZWFzdC0zMmJ5dGVzIQ==}
+    cookie-secure: false
+    cookie-same-site: Lax
+  crypto:
+    encryption-key: ${ENCRYPTION_KEY:dGVzdC1hZXMtMjU2LWdjbS1rZXktMzJieXRlcyEhISE=}
+    hmac-key: ${HMAC_KEY:test-hmac-key}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
