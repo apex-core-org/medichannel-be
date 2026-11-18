@@ -7,6 +7,7 @@ import com.medichannel.api.dto.response.AuthResponse;
 import com.medichannel.api.dto.response.CreateStaffResponse;
 import com.medichannel.api.dto.response.UserSummaryResponse;
 import com.medichannel.api.entities.Admin;
+import com.medichannel.api.entities.Manager;
 import com.medichannel.api.entities.Patient;
 import com.medichannel.api.entities.Permission;
 import com.medichannel.api.entities.Role;
@@ -47,6 +48,7 @@ public class AuthService {
     private final RoleRepository roleRepository;
     private final PatientRepository patientRepository;
     private final AdminRepository adminRepository;
+    private final ManagerRepository managerRepository;
     private final PasswordEncoder passwordEncoder;
     private final AesGcmService aesGcmService;
     private final HmacService hmacService;
@@ -142,8 +144,9 @@ public class AuthService {
             throw new BadRequestException("role must be DOCTOR, MANAGER or ADMIN");
         }
 
-        if ("ADMIN".equals(roleName) && (request.getPhone() == null || request.getPhone().isBlank())) {
-            throw new BadRequestException("phone is required when creating an ADMIN");
+        if (("ADMIN".equals(roleName) || "MANAGER".equals(roleName))
+                && (request.getPhone() == null || request.getPhone().isBlank())) {
+            throw new BadRequestException("phone is required when creating an " + roleName);
         }
 
         String emailHash = hmacService.hashEmail(request.getEmail());
@@ -177,18 +180,29 @@ public class AuthService {
                 .temporaryPassword(temporaryPassword)
                 .mustChangePassword(true);
 
-        if ("ADMIN".equals(roleName)) {
+        if ("ADMIN".equals(roleName) || "MANAGER".equals(roleName)) {
             String phone = request.getPhone().trim();
             String designation = request.getDesignation() == null || request.getDesignation().isBlank()
                     ? null
                     : request.getDesignation().trim();
-            Admin admin = Admin.builder()
-                    .user(user)
-                    .phoneEnc(aesGcmService.encrypt(phone))
-                    .designation(designation)
-                    .build();
-            adminRepository.save(admin);
-            response.adminId(admin.getId()).phone(phone).designation(designation);
+
+            if ("ADMIN".equals(roleName)) {
+                Admin admin = Admin.builder()
+                        .user(user)
+                        .phoneEnc(aesGcmService.encrypt(phone))
+                        .designation(designation)
+                        .build();
+                adminRepository.save(admin);
+                response.adminId(admin.getId()).phone(phone).designation(designation);
+            } else {
+                Manager manager = Manager.builder()
+                        .user(user)
+                        .phoneEnc(aesGcmService.encrypt(phone))
+                        .designation(designation)
+                        .build();
+                managerRepository.save(manager);
+                response.managerId(manager.getId()).phone(phone).designation(designation);
+            }
         }
 
         return response.build();

@@ -8,8 +8,6 @@ import com.medichannel.api.dto.response.UserSummaryResponse;
 import com.medichannel.api.security.JwtCookieService;
 import com.medichannel.api.security.UserPrincipal;
 import com.medichannel.api.services.AuthService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -25,14 +23,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Tag(name = "Auth", description = "Registration, login and current user")
 public class AuthController {
 
     private final AuthService authService;
     private final JwtCookieService jwtCookieService;
 
     @PostMapping("/register")
-    @Operation(summary = "Register a customer (patient) account")
     public ResponseEntity<ApiResponse<UserSummaryResponse>> register(@Valid @RequestBody RegisterRequest request) {
         UserSummaryResponse data = authService.registerCustomer(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -40,7 +36,6 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Login and receive JWT (body + HttpOnly cookie)")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse data = authService.login(request);
         return ResponseEntity.ok()
@@ -49,7 +44,6 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "Clear the access_token cookie")
     public ResponseEntity<ApiResponse<Void>> logout() {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, jwtCookieService.clearAccessTokenCookie().toString())
@@ -57,7 +51,6 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    @Operation(summary = "Current authenticated user")
     public ResponseEntity<ApiResponse<UserSummaryResponse>> me(@AuthenticationPrincipal UserPrincipal principal) {
         UserSummaryResponse data = authService.me(principal);
         return ResponseEntity.ok(ApiResponse.ok("OK", data));

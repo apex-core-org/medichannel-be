@@ -14,15 +14,12 @@ REST API for authentication, RBAC, encrypted patient/staff data, and clinic oper
 
 <p>
   <img alt="AES" src="https://img.shields.io/badge/Crypto-AES--GCM%20%2B%20HMAC-2C3E50?style=flat-square" />
-  <img alt="OpenAPI" src="https://img.shields.io/badge/Docs-Swagger%20%2F%20OpenAPI-85EA2D?style=flat-square&logo=swagger&logoColor=black" />
   <img alt="Port" src="https://img.shields.io/badge/Port-8095-0A66C2?style=flat-square" />
 </p>
 
 | Resource | URL |
 |----------|-----|
 | Health | [http://localhost:8095/api/health](http://localhost:8095/api/health) |
-| Swagger UI | [http://localhost:8095/swagger-ui.html](http://localhost:8095/swagger-ui.html) |
-| OpenAPI JSON | [http://localhost:8095/v3/api-docs](http://localhost:8095/v3/api-docs) |
 | Project README | [../README.md](../README.md) |
 | API reference | [../docs/api.md](../docs/api.md) |
 | Postman | [../docs/postman/MediChannel-API.postman_collection.json](../docs/postman/MediChannel-API.postman_collection.json) |

@@ -2,6 +2,7 @@ package com.medichannel.api.seeders;
 
 import com.medichannel.api.entities.Admin;
 import com.medichannel.api.entities.Doctor;
+import com.medichannel.api.entities.Manager;
 import com.medichannel.api.entities.Patient;
 import com.medichannel.api.entities.Role;
 import com.medichannel.api.entities.Specialisation;
@@ -46,6 +47,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final AdminRepository adminRepository;
+    private final ManagerRepository managerRepository;
     private final SpecialisationRepository specialisationRepository;
     private final PasswordEncoder passwordEncoder;
     private final AesGcmService aesGcmService;
@@ -58,6 +60,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             PatientRepository patientRepository,
             DoctorRepository doctorRepository,
             AdminRepository adminRepository,
+            ManagerRepository managerRepository,
             SpecialisationRepository specialisationRepository,
             PasswordEncoder passwordEncoder,
             AesGcmService aesGcmService,
@@ -69,6 +72,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.adminRepository = adminRepository;
+        this.managerRepository = managerRepository;
         this.specialisationRepository = specialisationRepository;
         this.passwordEncoder = passwordEncoder;
         this.aesGcmService = aesGcmService;
@@ -138,11 +142,28 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void seedManager() {
+        for (User existing : userRepository.findAllByRoleName("MANAGER")) {
+            if (!managerRepository.existsByUserId(existing.getId())) {
+                managerRepository.save(Manager.builder()
+                        .user(existing)
+                        .phoneEnc(aesGcmService.encrypt("0715556677"))
+                        .designation("Centre Manager")
+                        .build());
+                log.info("Backfilled managers profile for userId={}", existing.getId());
+            }
+        }
+
         String email = "manager@medichannel.local";
         if (userRepository.existsByEmailHash(hmacService.hashEmail(email))) {
             return;
         }
-        createUser(email, "Kamal Fernando", "MANAGER", false);
+
+        User user = createUser(email, "Kamal Fernando", "MANAGER", false);
+        managerRepository.save(Manager.builder()
+                .user(user)
+                .phoneEnc(aesGcmService.encrypt("0715556677"))
+                .designation("Centre Manager")
+                .build());
         log.info("Seeded MANAGER {}", email);
     }
 

@@ -22,11 +22,11 @@ public class CreateStaffRequest {
     @Pattern(regexp = "^(DOCTOR|MANAGER|ADMIN)$", message = "role must be DOCTOR, MANAGER or ADMIN")
     private String role;
 
-    /** Required when role is ADMIN. Format: 07XXXXXXXX */
+    /** Required when role is ADMIN or MANAGER. Format: 07XXXXXXXX */
     @Pattern(regexp = "^07\\d{8}$", message = "phone must be 07XXXXXXXX")
     private String phone;
 
-    /** Optional for ADMIN profile */
+    /** Optional for ADMIN / MANAGER profile */
     @Size(max = 100)
     private String designation;
 }
