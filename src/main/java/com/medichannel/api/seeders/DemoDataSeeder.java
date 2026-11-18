@@ -9,6 +9,7 @@ import com.medichannel.api.entities.Specialisation;
 import com.medichannel.api.entities.User;
 import com.medichannel.api.repositories.AdminRepository;
 import com.medichannel.api.repositories.DoctorRepository;
+import com.medichannel.api.repositories.ManagerRepository;
 import com.medichannel.api.repositories.PatientRepository;
 import com.medichannel.api.repositories.RoleRepository;
 import com.medichannel.api.repositories.SpecialisationRepository;

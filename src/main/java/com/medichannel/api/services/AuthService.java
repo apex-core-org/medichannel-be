@@ -17,6 +17,7 @@ import com.medichannel.api.exceptions.ConflictException;
 import com.medichannel.api.exceptions.ResourceNotFoundException;
 import com.medichannel.api.exceptions.UnauthorizedException;
 import com.medichannel.api.repositories.AdminRepository;
+import com.medichannel.api.repositories.ManagerRepository;
 import com.medichannel.api.repositories.PatientRepository;
 import com.medichannel.api.repositories.RoleRepository;
 import com.medichannel.api.repositories.UserRepository;

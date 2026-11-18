@@ -21,7 +21,7 @@ REST API for authentication, RBAC, encrypted patient/staff data, and clinic oper
 |----------|-----|
 | Health | [http://localhost:8095/api/health](http://localhost:8095/api/health) |
 | Project README | [../README.md](../README.md) |
-| API reference | [../docs/api.md](../docs/api.md) |
+| API reference | [../docs/04-api.md](../docs/04-api.md) |
 | Postman | [../docs/postman/MediChannel-API.postman_collection.json](../docs/postman/MediChannel-API.postman_collection.json) |
 
 ---
