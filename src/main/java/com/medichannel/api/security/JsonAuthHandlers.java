@@ -43,6 +43,6 @@ public class JsonAuthHandlers implements AuthenticationEntryPoint, AccessDeniedH
     private void write(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        jsonMapper.writeValue(response.getOutputStream(), ApiResponse.fail(message));
+        jsonMapper.writeValue(response.getOutputStream(), ApiResponse.fail(status, message));
     }
 }

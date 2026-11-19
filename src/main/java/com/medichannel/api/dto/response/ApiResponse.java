@@ -5,8 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.OffsetDateTime;
+import org.springframework.http.HttpStatus;
 
 @Data
 @Builder
@@ -15,25 +14,31 @@ import java.time.OffsetDateTime;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ApiResponse<T> {
 
-    private boolean success;
+    private int status;
     private String message;
     private T data;
-    private OffsetDateTime timestamp;
 
-    public static <T> ApiResponse<T> ok(String message, T data) {
+    public static <T> ApiResponse<T> of(int status, String message, T data) {
         return ApiResponse.<T>builder()
-                .success(true)
+                .status(status)
                 .message(message)
                 .data(data)
-                .timestamp(OffsetDateTime.now())
                 .build();
     }
 
-    public static <T> ApiResponse<T> fail(String message) {
-        return ApiResponse.<T>builder()
-                .success(false)
-                .message(message)
-                .timestamp(OffsetDateTime.now())
-                .build();
+    public static <T> ApiResponse<T> ok(String message, T data) {
+        return of(HttpStatus.OK.value(), message, data);
+    }
+
+    public static <T> ApiResponse<T> created(String message, T data) {
+        return of(HttpStatus.CREATED.value(), message, data);
+    }
+
+    public static <T> ApiResponse<T> fail(int status, String message) {
+        return of(status, message, null);
+    }
+
+    public static <T> ApiResponse<T> fail(HttpStatus status, String message) {
+        return fail(status.value(), message);
     }
 }
