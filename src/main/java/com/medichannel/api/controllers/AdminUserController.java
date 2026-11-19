@@ -28,6 +28,6 @@ public class AdminUserController {
     ) {
         CreateStaffResponse data = authService.createStaff(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Staff account created", data));
+                .body(ApiResponse.created("Staff account created", data));
     }
 }

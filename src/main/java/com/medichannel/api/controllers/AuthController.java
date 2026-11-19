@@ -32,7 +32,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UserSummaryResponse>> register(@Valid @RequestBody RegisterRequest request) {
         UserSummaryResponse data = authService.registerCustomer(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Registration successful", data));
+                .body(ApiResponse.created("Registration successful", data));
     }
 
     @PostMapping("/login")
