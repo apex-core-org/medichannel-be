@@ -2,11 +2,15 @@ package com.medichannel.api.repositories;
 
 import com.medichannel.api.entities.Appointment;
 import com.medichannel.api.entities.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +24,68 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     List<Appointment> findBySessionId(Long sessionId);
 
     boolean existsByBookingReference(String bookingReference);
+
+    boolean existsBySessionIdAndPatientIdAndStatusNot(Long sessionId, Long patientId, String status);
+
+    @EntityGraph(attributePaths = {
+            "session", "session.doctor", "session.room", "patient", "patient.user"
+    })
+    @Query("""
+            SELECT a FROM Appointment a
+            JOIN a.session s
+            WHERE a.patient.id = :patientId
+              AND (:date IS NULL OR s.sessionDate = :date)
+              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
+              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
+              AND (:status IS NULL OR a.status = :status)
+              AND (:paymentStatus IS NULL OR a.paymentStatus = :paymentStatus)
+              AND (:sessionId IS NULL OR s.id = :sessionId)
+              AND (:bookingReference IS NULL OR a.bookingReference = :bookingReference)
+            ORDER BY s.sessionDate ASC, s.startTime ASC, a.appointmentNumber ASC
+            """)
+    Page<Appointment> searchOwn(
+            @Param("patientId") Long patientId,
+            @Param("date") LocalDate date,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("status") String status,
+            @Param("paymentStatus") String paymentStatus,
+            @Param("sessionId") Long sessionId,
+            @Param("bookingReference") String bookingReference,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = {
+            "session", "session.doctor", "session.room", "patient", "patient.user"
+    })
+    @Query("""
+            SELECT a FROM Appointment a
+            JOIN a.session s
+            WHERE (:date IS NULL OR s.sessionDate = :date)
+              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
+              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
+              AND (:status IS NULL OR a.status = :status)
+              AND (:paymentStatus IS NULL OR a.paymentStatus = :paymentStatus)
+              AND (:sessionId IS NULL OR s.id = :sessionId)
+              AND (:bookingReference IS NULL OR a.bookingReference = :bookingReference)
+            ORDER BY s.sessionDate ASC, s.startTime ASC, a.appointmentNumber ASC
+            """)
+    Page<Appointment> searchAll(
+            @Param("date") LocalDate date,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("status") String status,
+            @Param("paymentStatus") String paymentStatus,
+            @Param("sessionId") Long sessionId,
+            @Param("bookingReference") String bookingReference,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = {
+            "session", "session.doctor", "session.room", "patient", "patient.user", "bookedBy", "cancelledBy"
+    })
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id")
+    Optional<Appointment> findByIdWithDetails(@Param("id") Long id);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
