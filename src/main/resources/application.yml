@@ -3,6 +3,8 @@ spring:
     name: medichannel-api
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    time-zone: Asia/Colombo
   jpa:
     open-in-view: false
     hibernate:
