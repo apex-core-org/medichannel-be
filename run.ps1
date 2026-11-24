@@ -19,6 +19,8 @@ Get-Content $envFile | ForEach-Object {
         ($value.StartsWith("'") -and $value.EndsWith("'"))) {
         $value = $value.Substring(1, $value.Length - 2)
     }
+    # Skip blanks so application-*.yml defaults still apply
+    if ($value -eq "") { return }
     Set-Item -Path "Env:$name" -Value $value
 }
 
