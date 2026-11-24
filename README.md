@@ -45,7 +45,9 @@ REST API for authentication, RBAC, encrypted patient/staff data, and clinic oper
 POST /api/auth/register   # customer self-register
 POST /api/auth/login      # JWT in body + Set-Cookie access_token
 GET  /api/auth/me         # Bearer or cookie
-POST /api/admin/users     # DOCTOR | MANAGER | ADMIN (USER_CREATE_STAFF)
+POST /api/admin/users     # DOCTOR | MANAGER | ADMIN (USER_WRITE)
+POST /api/access/users    # Access Control users (USER_READ / USER_WRITE)
+GET  /api/access/roles    # Role list + permission matrix (ROLE_READ / ROLE_UPDATE)
 ```
 
 ## Demo accounts (`SEED_ENABLED=true`)
@@ -54,9 +56,9 @@ Shared password: `Password1`
 
 | Role | Email |
 |------|--------|
-| CUSTOMER | `patient@medichannel.local` |
-| DOCTOR | `doctor@medichannel.local` |
-| MANAGER | `manager@medichannel.local` |
+| CUSTOMER | `patient@` / `patient2@` / `patient3@medichannel.local` |
+| DOCTOR | `doctor@` / `doctor2@medichannel.local` |
+| MANAGER | `manager@` / `manager2@medichannel.local` |
 | ADMIN | `demo.admin@medichannel.local` |
 
 Bootstrap admin: `admin@medichannel.local` / `Admin@12345`

@@ -23,23 +23,23 @@ class JwtServiceTest {
 
     @Test
     void generateAndParseToken() {
-        String token = jwtService.generateToken(42L, "CUSTOMER", List.of("APPOINTMENT_BOOK", "PROFILE_MANAGE_OWN"), false);
+        String token = jwtService.generateToken(42L, "CUSTOMER", List.of("APPOINTMENT_WRITE", "PROFILE_UPDATE"), false);
         UserPrincipal principal = jwtService.parseToken(token);
 
         assertEquals(42L, principal.getId());
         assertEquals("CUSTOMER", principal.getRole());
         assertTrue(principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER")));
-        assertTrue(principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("APPOINTMENT_BOOK")));
+        assertTrue(principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("APPOINTMENT_WRITE")));
     }
 
     @Test
     void generateAndParseWsToken() {
-        String token = jwtService.generateWsToken(7L, "DOCTOR", List.of("SESSION_RUN_QUEUE"));
+        String token = jwtService.generateWsToken(7L, "DOCTOR", List.of("QUEUE_WRITE"));
         UserPrincipal principal = jwtService.parseWsToken(token);
 
         assertEquals(7L, principal.getId());
         assertEquals("DOCTOR", principal.getRole());
-        assertTrue(principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("SESSION_RUN_QUEUE")));
+        assertTrue(principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("QUEUE_WRITE")));
     }
 
     @Test

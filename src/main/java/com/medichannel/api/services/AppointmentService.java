@@ -148,9 +148,9 @@ public class AppointmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
 
         boolean owner = isOwner(appointment, principal);
-        boolean reception = hasAuthority(principal, "RECEPTION_CHECKIN")
-                || hasAuthority(principal, "PAYMENT_RECORD")
-                || hasAuthority(principal, "APPOINTMENT_BOOK_WALKIN");
+        boolean reception = hasAuthority(principal, "RECEPTION_READ")
+                || hasAuthority(principal, "RECEPTION_WRITE")
+                || hasAuthority(principal, "RECEPTION_UPDATE");
 
         if (!owner && !reception) {
             throw new AccessDeniedException("Insufficient permissions");

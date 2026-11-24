@@ -24,7 +24,7 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('NOTIFICATION_VIEW_OWN')")
+    @PreAuthorize("hasAuthority('PROFILE_READ')")
     public ResponseEntity<ApiResponse<List<NotificationResponse>>> list(
             @AuthenticationPrincipal UserPrincipal principal
     ) {
@@ -33,7 +33,7 @@ public class NotificationController {
     }
 
     @PatchMapping("/{id}/read")
-    @PreAuthorize("hasAuthority('NOTIFICATION_VIEW_OWN')")
+    @PreAuthorize("hasAuthority('PROFILE_READ')")
     public ResponseEntity<ApiResponse<NotificationResponse>> markRead(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long id
