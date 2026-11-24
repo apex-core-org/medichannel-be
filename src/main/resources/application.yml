@@ -26,6 +26,7 @@ medichannel:
   jwt:
     secret: ${JWT_SECRET}
     expiry-minutes: ${JWT_EXPIRY_MINUTES:480}
+    ws-expiry-seconds: ${JWT_WS_EXPIRY_SECONDS:60}
     cookie-name: ${JWT_COOKIE_NAME:access_token}
     cookie-secure: ${JWT_COOKIE_SECURE:false}
     cookie-same-site: ${JWT_COOKIE_SAME_SITE:None}
