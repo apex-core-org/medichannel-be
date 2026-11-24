@@ -78,8 +78,8 @@ class ChannelSessionServiceTest {
 
     @BeforeEach
     void setUp() {
-        managerPrincipal = new UserPrincipal(10L, "MANAGER", false, true, List.of("SESSION_MANAGE"));
-        doctorPrincipal = new UserPrincipal(20L, "DOCTOR", false, true, List.of("SESSION_RUN_QUEUE"));
+        managerPrincipal = new UserPrincipal(10L, "MANAGER", false, true, List.of("SESSION_WRITE", "SESSION_UPDATE"));
+        doctorPrincipal = new UserPrincipal(20L, "DOCTOR", false, true, List.of("QUEUE_WRITE", "QUEUE_UPDATE"));
 
         managerUser = User.builder().id(10L).build();
         User doctorUser = User.builder().id(20L).build();

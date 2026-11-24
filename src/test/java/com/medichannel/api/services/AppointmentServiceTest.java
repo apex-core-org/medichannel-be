@@ -84,10 +84,10 @@ class AppointmentServiceTest {
     @BeforeEach
     void setUp() {
         patientPrincipal = new UserPrincipal(10L, "CUSTOMER", false, true, List.of(
-                "APPOINTMENT_BOOK", "APPOINTMENT_VIEW_OWN", "APPOINTMENT_CANCEL_OWN"
+                "APPOINTMENT_WRITE", "APPOINTMENT_READ", "APPOINTMENT_UPDATE"
         ));
         otherPrincipal = new UserPrincipal(99L, "CUSTOMER", false, true, List.of(
-                "APPOINTMENT_VIEW_OWN"
+                "APPOINTMENT_READ"
         ));
 
         patientUser = User.builder().id(10L).build();
