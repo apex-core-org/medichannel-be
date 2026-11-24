@@ -22,7 +22,7 @@ public class AdminUserController {
     private final AuthService authService;
 
     @PostMapping
-    @PreAuthorize("hasAuthority('USER_CREATE_STAFF')")
+    @PreAuthorize("hasAuthority('USER_WRITE')")
     public ResponseEntity<ApiResponse<CreateStaffResponse>> createStaff(
             @Valid @RequestBody CreateStaffRequest request
     ) {
