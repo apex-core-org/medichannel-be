@@ -88,61 +88,131 @@ public class DemoDataSeeder implements ApplicationRunner {
             return;
         }
 
-        seedPatient();
-        seedDoctor();
-        seedManager();
-        seedAdmin();
+        seedPatients();
+        seedDoctors();
+        seedManagers();
+        seedAdmins();
 
         log.info(
-                "Demo users ready (password for all: {}): patient@medichannel.local, "
-                        + "doctor@medichannel.local, manager@medichannel.local, demo.admin@medichannel.local",
+                "Demo users ready (password for all: {}): "
+                        + "patient@ / patient2@ / patient3@medichannel.local, "
+                        + "doctor@ / doctor2@medichannel.local, "
+                        + "manager@ / manager2@medichannel.local, "
+                        + "demo.admin@medichannel.local",
                 DEMO_PASSWORD
         );
     }
 
-    private void seedPatient() {
-        String email = "patient@medichannel.local";
+    private void seedPatients() {
+        seedPatient(
+                "patient@medichannel.local",
+                "Asha Perera",
+                "199012345678",
+                "1990-01-15",
+                "FEMALE",
+                "0771234567",
+                "12 Galle Road, Colombo"
+        );
+        seedPatient(
+                "patient2@medichannel.local",
+                "Ruwan Jayasuriya",
+                "198805152345",
+                "1988-05-15",
+                "MALE",
+                "0772345678",
+                "45 Kandy Road, Kandy"
+        );
+        seedPatient(
+                "patient3@medichannel.local",
+                "Nimali Fernando",
+                "199503203456",
+                "1995-03-20",
+                "FEMALE",
+                "0773456789",
+                "8 Beach Road, Galle"
+        );
+    }
+
+    private void seedPatient(
+            String email,
+            String fullName,
+            String nic,
+            String dob,
+            String gender,
+            String phone,
+            String address
+    ) {
         if (userRepository.existsByEmailHash(hmacService.hashEmail(email))) {
             return;
         }
 
-        User user = createUser(email, "Asha Perera", "CUSTOMER", false);
+        User user = createUser(email, fullName, "CUSTOMER", false);
         patientRepository.save(Patient.builder()
                 .user(user)
-                .nicEnc(aesGcmService.encrypt("199012345678"))
-                .nicHash(hmacService.hashNic("199012345678"))
-                .dobEnc(aesGcmService.encrypt("1990-01-15"))
-                .gender("FEMALE")
-                .phoneEnc(aesGcmService.encrypt("0771234567"))
-                .addressEnc(aesGcmService.encrypt("12 Galle Road, Colombo"))
+                .nicEnc(aesGcmService.encrypt(nic))
+                .nicHash(hmacService.hashNic(nic))
+                .dobEnc(aesGcmService.encrypt(dob))
+                .gender(gender)
+                .phoneEnc(aesGcmService.encrypt(phone))
+                .addressEnc(aesGcmService.encrypt(address))
                 .build());
         log.info("Seeded CUSTOMER/patient {}", email);
     }
 
-    private void seedDoctor() {
-        String email = "doctor@medichannel.local";
+    private void seedDoctors() {
+        Specialisation generalMedicine = specialisationRepository.findByNameIgnoreCase("General Medicine")
+                .orElseThrow(() -> new IllegalStateException("General Medicine specialisation is not seeded"));
+        Specialisation cardiology = specialisationRepository.findByNameIgnoreCase("Cardiology")
+                .orElse(generalMedicine);
+
+        seedDoctor(
+                "doctor@medichannel.local",
+                "Dr. Nimal Silva",
+                generalMedicine,
+                "SLMC-SEED-001",
+                "MBBS, MD",
+                "2500.00",
+                "Demo general physician"
+        );
+        seedDoctor(
+                "doctor2@medichannel.local",
+                "Dr. Samanthi Perera",
+                cardiology,
+                "SLMC-SEED-002",
+                "MBBS, MD (Cardiology)",
+                "3500.00",
+                "Demo cardiologist"
+        );
+    }
+
+    private void seedDoctor(
+            String email,
+            String displayName,
+            Specialisation specialisation,
+            String slmc,
+            String qualifications,
+            String fee,
+            String bio
+    ) {
         if (userRepository.existsByEmailHash(hmacService.hashEmail(email))) {
             return;
         }
 
-        Specialisation specialisation = specialisationRepository.findByNameIgnoreCase("General Medicine")
-                .orElseThrow(() -> new IllegalStateException("General Medicine specialisation is not seeded"));
-
-        User user = createUser(email, "Dr. Nimal Silva", "DOCTOR", false);
+        User user = createUser(email, displayName, "DOCTOR", false);
         doctorRepository.save(Doctor.builder()
                 .user(user)
                 .specialisation(specialisation)
-                .displayName("Dr. Nimal Silva")
-                .slmcRegNumber("SLMC-SEED-001")
-                .qualifications("MBBS, MD")
-                .consultationFee(new BigDecimal("2500.00"))
-                .bio("Demo general physician")
+                .displayName(displayName)
+                .slmcRegNumber(slmc)
+                .qualifications(qualifications)
+                .consultationFee(new BigDecimal(fee))
+                .bio(bio)
                 .active(true)
                 .build());
         log.info("Seeded DOCTOR {}", email);
     }
 
-    private void seedManager() {
+    private void seedManagers() {
         for (User existing : userRepository.findAllByRoleName("MANAGER")) {
             if (!managerRepository.existsByUserId(existing.getId())) {
                 managerRepository.save(Manager.builder()
@@ -154,21 +224,25 @@ public class DemoDataSeeder implements ApplicationRunner {
             }
         }
 
-        String email = "manager@medichannel.local";
+        seedManager("manager@medichannel.local", "Kamal Fernando", "0715556677", "Centre Manager");
+        seedManager("manager2@medichannel.local", "Dilani Wickramasinghe", "0715556688", "Deputy Manager");
+    }
+
+    private void seedManager(String email, String fullName, String phone, String designation) {
         if (userRepository.existsByEmailHash(hmacService.hashEmail(email))) {
             return;
         }
 
-        User user = createUser(email, "Kamal Fernando", "MANAGER", false);
+        User user = createUser(email, fullName, "MANAGER", false);
         managerRepository.save(Manager.builder()
                 .user(user)
-                .phoneEnc(aesGcmService.encrypt("0715556677"))
-                .designation("Centre Manager")
+                .phoneEnc(aesGcmService.encrypt(phone))
+                .designation(designation)
                 .build());
         log.info("Seeded MANAGER {}", email);
     }
 
-    private void seedAdmin() {
+    private void seedAdmins() {
         // Separate from bootstrap ADMIN (admin@medichannel.local) so demo password stays Password1
         String email = "demo.admin@medichannel.local";
         if (userRepository.existsByEmailHash(hmacService.hashEmail(email))) {

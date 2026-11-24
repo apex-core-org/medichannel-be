@@ -20,6 +20,7 @@ import com.medichannel.api.repositories.AdminRepository;
 import com.medichannel.api.repositories.ManagerRepository;
 import com.medichannel.api.repositories.PatientRepository;
 import com.medichannel.api.repositories.RoleRepository;
+import com.medichannel.api.repositories.UserPermissionRepository;
 import com.medichannel.api.repositories.UserRepository;
 import com.medichannel.api.security.JwtService;
 import com.medichannel.api.security.UserPrincipal;
@@ -32,8 +33,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -50,6 +53,7 @@ public class AuthService {
     private final PatientRepository patientRepository;
     private final AdminRepository adminRepository;
     private final ManagerRepository managerRepository;
+    private final UserPermissionRepository userPermissionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AesGcmService aesGcmService;
     private final HmacService hmacService;
@@ -211,10 +215,7 @@ public class AuthService {
 
     private AuthResponse buildAuthResponse(User user) {
         Role role = resolvePrimaryRole(user);
-        List<String> permissions = role.getPermissions().stream()
-                .map(Permission::getCode)
-                .sorted()
-                .toList();
+        List<String> permissions = resolvePermissionCodes(user, role);
         String token = jwtService.generateToken(
                 user.getId(),
                 role.getName(),
@@ -232,10 +233,7 @@ public class AuthService {
 
     private UserSummaryResponse toUserSummary(User user) {
         Role role = resolvePrimaryRole(user);
-        List<String> permissions = role.getPermissions().stream()
-                .map(Permission::getCode)
-                .sorted()
-                .toList();
+        List<String> permissions = resolvePermissionCodes(user, role);
         return UserSummaryResponse.builder()
                 .userId(user.getId())
                 .email(aesGcmService.decrypt(user.getEmailEnc()))
@@ -245,6 +243,16 @@ public class AuthService {
                 .mustChangePassword(user.isMustChangePassword())
                 .active(user.isActive())
                 .build();
+    }
+
+    private List<String> resolvePermissionCodes(User user, Role role) {
+        Set<String> codes = role.getPermissions().stream()
+                .map(Permission::getCode)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        userPermissionRepository.findByUserIdWithPermission(user.getId()).stream()
+                .map(up -> up.getPermission().getCode())
+                .forEach(codes::add);
+        return codes.stream().sorted().toList();
     }
 
     private Role resolvePrimaryRole(User user) {

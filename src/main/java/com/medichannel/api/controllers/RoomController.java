@@ -33,7 +33,7 @@ public class RoomController {
 
     // Create a new room
     @PostMapping
-    @PreAuthorize("hasAuthority('ROOM_MANAGE')")
+    @PreAuthorize("hasAuthority('ROOM_WRITE')")
     public ResponseEntity<ApiResponse<RoomResponse>> create(
             @Valid @RequestBody CreateRoomRequest request
     ) {
@@ -45,7 +45,7 @@ public class RoomController {
 
     // Get all rooms
     @GetMapping
-    @PreAuthorize("hasAuthority('ROOM_MANAGE')")
+    @PreAuthorize("hasAuthority('ROOM_READ')")
     public ResponseEntity<ApiResponse<List<RoomResponse>>> getAll() {
 
         List<RoomResponse> data = roomService.getAllRooms();
@@ -57,7 +57,7 @@ public class RoomController {
 
     // Get room by ID
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROOM_MANAGE')")
+    @PreAuthorize("hasAuthority('ROOM_READ')")
     public ResponseEntity<ApiResponse<RoomResponse>> getById(
             @PathVariable Long id
     ) {
@@ -70,7 +70,7 @@ public class RoomController {
 
     // Update an existing room
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROOM_MANAGE')")
+    @PreAuthorize("hasAuthority('ROOM_UPDATE')")
     public ResponseEntity<ApiResponse<RoomResponse>> update(
             @PathVariable Long id,
             @Valid @RequestBody UpdateRoomRequest request
@@ -84,7 +84,7 @@ public class RoomController {
 
     // Deactivate a room
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROOM_MANAGE')")
+    @PreAuthorize("hasAuthority('ROOM_UPDATE')")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable Long id
     ) {
