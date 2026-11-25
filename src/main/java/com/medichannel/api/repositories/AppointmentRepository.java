@@ -23,6 +23,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findBySessionId(Long sessionId);
 
+    @EntityGraph(attributePaths = {
+            "session", "session.doctor", "session.room", "patient", "patient.user"
+    })
+    @Query("""
+            SELECT a FROM Appointment a
+            WHERE a.session.id = :sessionId
+            ORDER BY a.appointmentNumber ASC
+            """)
+    List<Appointment> findBySessionIdWithDetailsOrdered(@Param("sessionId") Long sessionId);
+
     boolean existsByBookingReference(String bookingReference);
 
     boolean existsBySessionIdAndPatientIdAndStatusNot(Long sessionId, Long patientId, String status);
@@ -34,13 +44,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             SELECT a FROM Appointment a
             JOIN a.session s
             WHERE a.patient.id = :patientId
-              AND (:date IS NULL OR s.sessionDate = :date)
-              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
-              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
-              AND (:status IS NULL OR a.status = :status)
-              AND (:paymentStatus IS NULL OR a.paymentStatus = :paymentStatus)
-              AND (:sessionId IS NULL OR s.id = :sessionId)
-              AND (:bookingReference IS NULL OR a.bookingReference = :bookingReference)
+              AND (:#{#date == null} = true OR s.sessionDate = :date)
+              AND (:#{#fromDate == null} = true OR s.sessionDate >= :fromDate)
+              AND (:#{#toDate == null} = true OR s.sessionDate <= :toDate)
+              AND (:#{#status == null} = true OR a.status = :status)
+              AND (:#{#paymentStatus == null} = true OR a.paymentStatus = :paymentStatus)
+              AND (:#{#sessionId == null} = true OR s.id = :sessionId)
+              AND (:#{#bookingReference == null} = true OR a.bookingReference = :bookingReference)
             ORDER BY s.sessionDate ASC, s.startTime ASC, a.appointmentNumber ASC
             """)
     Page<Appointment> searchOwn(
@@ -61,13 +71,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("""
             SELECT a FROM Appointment a
             JOIN a.session s
-            WHERE (:date IS NULL OR s.sessionDate = :date)
-              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
-              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
-              AND (:status IS NULL OR a.status = :status)
-              AND (:paymentStatus IS NULL OR a.paymentStatus = :paymentStatus)
-              AND (:sessionId IS NULL OR s.id = :sessionId)
-              AND (:bookingReference IS NULL OR a.bookingReference = :bookingReference)
+            WHERE (:#{#date == null} = true OR s.sessionDate = :date)
+              AND (:#{#fromDate == null} = true OR s.sessionDate >= :fromDate)
+              AND (:#{#toDate == null} = true OR s.sessionDate <= :toDate)
+              AND (:#{#status == null} = true OR a.status = :status)
+              AND (:#{#paymentStatus == null} = true OR a.paymentStatus = :paymentStatus)
+              AND (:#{#sessionId == null} = true OR s.id = :sessionId)
+              AND (:#{#bookingReference == null} = true OR a.bookingReference = :bookingReference)
             ORDER BY s.sessionDate ASC, s.startTime ASC, a.appointmentNumber ASC
             """)
     Page<Appointment> searchAll(

@@ -45,7 +45,7 @@ public class SecurityConfig {
                                 "/api/auth/logout"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/ws", "/ws/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/sessions", "/api/sessions/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/sessions", "/api/sessions/{id:\\d+}").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
