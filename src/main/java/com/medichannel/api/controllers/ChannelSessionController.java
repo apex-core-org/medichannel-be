@@ -60,7 +60,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('SESSION_MANAGE')")
+    @PreAuthorize("hasAuthority('SESSION_WRITE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> create(
             @Valid @RequestBody CreateChannelSessionRequest request,
             @AuthenticationPrincipal UserPrincipal principal
@@ -71,7 +71,7 @@ public class ChannelSessionController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('SESSION_MANAGE')")
+    @PreAuthorize("hasAuthority('SESSION_UPDATE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> update(
             @PathVariable Long id,
             @Valid @RequestBody UpdateChannelSessionRequest request
@@ -80,7 +80,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping("/{id}/delay")
-    @PreAuthorize("hasAuthority('SESSION_MANAGE')")
+    @PreAuthorize("hasAuthority('SESSION_UPDATE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> delay(
             @PathVariable Long id,
             @Valid @RequestBody DelayChannelSessionRequest request,
@@ -94,7 +94,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAuthority('SESSION_MANAGE')")
+    @PreAuthorize("hasAuthority('SESSION_UPDATE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> cancel(
             @PathVariable Long id,
             @Valid @RequestBody CancelChannelSessionRequest request,
@@ -108,7 +108,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping("/{id}/start")
-    @PreAuthorize("hasAuthority('SESSION_RUN_QUEUE')")
+    @PreAuthorize("hasAuthority('QUEUE_WRITE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> start(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal
@@ -117,7 +117,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping("/{id}/end")
-    @PreAuthorize("hasAuthority('SESSION_RUN_QUEUE')")
+    @PreAuthorize("hasAuthority('QUEUE_WRITE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> end(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal principal
