@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -41,5 +43,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
             JOIN FETCH u.roles r
             WHERE r.name = :roleName
             """)
-    java.util.List<User> findAllByRoleName(@Param("roleName") String roleName);
+    List<User> findAllByRoleName(@Param("roleName") String roleName);
+
+    @Query("""
+            SELECT DISTINCT u FROM User u
+            JOIN FETCH u.roles r
+            WHERE (:roleNamesEmpty = true OR r.name IN :roleNames)
+              AND (:active IS NULL OR u.active = :active)
+              AND (:emailHash IS NULL OR u.emailHash = :emailHash)
+            ORDER BY u.id
+            """)
+    List<User> findForAccessList(
+            @Param("roleNames") Collection<String> roleNames,
+            @Param("roleNamesEmpty") boolean roleNamesEmpty,
+            @Param("active") Boolean active,
+            @Param("emailHash") String emailHash
+    );
 }

@@ -31,6 +31,9 @@ public class Permission {
     @Column(nullable = false, length = 30)
     private String module;
 
+    @Column(length = 10)
+    private String action;
+
     @Column(nullable = false, length = 200)
     private String description;
 }

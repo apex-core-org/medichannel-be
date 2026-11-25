@@ -34,7 +34,7 @@ public class AppointmentController {
     private final AppointmentService appointmentService;
 
     @PostMapping
-    @PreAuthorize("hasAuthority('APPOINTMENT_BOOK')")
+    @PreAuthorize("hasAuthority('APPOINTMENT_WRITE')")
     public ResponseEntity<ApiResponse<AppointmentResponse>> book(
             @Valid @RequestBody BookAppointmentRequest request,
             @AuthenticationPrincipal UserPrincipal principal
@@ -45,7 +45,7 @@ public class AppointmentController {
     }
 
     @PostMapping("/walk-in")
-    @PreAuthorize("hasAuthority('APPOINTMENT_BOOK_WALKIN')")
+    @PreAuthorize("hasAuthority('RECEPTION_WRITE')")
     public ResponseEntity<ApiResponse<AppointmentResponse>> walkIn(
             @Valid @RequestBody WalkInBookRequest request,
             @AuthenticationPrincipal UserPrincipal principal
@@ -56,7 +56,7 @@ public class AppointmentController {
     }
 
     @GetMapping("/mine")
-    @PreAuthorize("hasAuthority('APPOINTMENT_VIEW_OWN')")
+    @PreAuthorize("hasAuthority('APPOINTMENT_READ')")
     public ResponseEntity<ApiResponse<PageResponse<AppointmentResponse>>> listMine(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -76,7 +76,7 @@ public class AppointmentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('RECEPTION_CHECKIN')")
+    @PreAuthorize("hasAuthority('RECEPTION_READ')")
     public ResponseEntity<ApiResponse<PageResponse<AppointmentResponse>>> searchAll(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -103,7 +103,7 @@ public class AppointmentController {
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAuthority('APPOINTMENT_CANCEL_OWN')")
+    @PreAuthorize("hasAuthority('APPOINTMENT_UPDATE')")
     public ResponseEntity<ApiResponse<AppointmentResponse>> cancel(
             @PathVariable Long id,
             @Valid @RequestBody(required = false) CancelAppointmentRequest request,
@@ -117,13 +117,13 @@ public class AppointmentController {
     }
 
     @PostMapping("/{id}/check-in")
-    @PreAuthorize("hasAuthority('RECEPTION_CHECKIN')")
+    @PreAuthorize("hasAuthority('RECEPTION_READ')")
     public ResponseEntity<ApiResponse<AppointmentResponse>> checkIn(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok("Patient checked in", appointmentService.checkIn(id)));
     }
 
     @PostMapping("/{id}/payment")
-    @PreAuthorize("hasAuthority('PAYMENT_RECORD')")
+    @PreAuthorize("hasAuthority('RECEPTION_UPDATE')")
     public ResponseEntity<ApiResponse<AppointmentResponse>> recordPayment(
             @PathVariable Long id,
             @Valid @RequestBody RecordPaymentRequest request
