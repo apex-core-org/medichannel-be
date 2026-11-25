@@ -18,12 +18,16 @@ import java.util.List;
 @Service
 public class JwtService {
 
+    public static final String PURPOSE_WS = "ws";
+
     private final SecretKey secretKey;
     private final long expiryMinutes;
+    private final long wsExpirySeconds;
 
     public JwtService(
             @Value("${medichannel.jwt.secret}") String secret,
-            @Value("${medichannel.jwt.expiry-minutes}") long expiryMinutes
+            @Value("${medichannel.jwt.expiry-minutes}") long expiryMinutes,
+            @Value("${medichannel.jwt.ws-expiry-seconds:60}") long wsExpirySeconds
     ) {
         byte[] keyBytes;
         try {
@@ -36,6 +40,7 @@ public class JwtService {
         }
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);
         this.expiryMinutes = expiryMinutes;
+        this.wsExpirySeconds = wsExpirySeconds;
     }
 
     public String generateToken(Long userId, String role, Collection<String> authorities, boolean mustChangePassword) {
@@ -52,8 +57,51 @@ public class JwtService {
                 .compact();
     }
 
+    public String generateWsToken(Long userId, String role, Collection<String> authorities) {
+        Instant now = Instant.now();
+        Instant expiry = now.plusSeconds(wsExpirySeconds);
+        return Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("role", role)
+                .claim("authorities", List.copyOf(authorities))
+                .claim("purpose", PURPOSE_WS)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(expiry))
+                .signWith(secretKey)
+                .compact();
+    }
+
     public UserPrincipal parseToken(String token) {
         Claims claims = parseClaims(token);
+        return principalFromClaims(claims);
+    }
+
+    public UserPrincipal parseWsToken(String token) {
+        Claims claims = parseClaims(token);
+        String purpose = claims.get("purpose", String.class);
+        if (!PURPOSE_WS.equals(purpose)) {
+            throw new JwtException("JWT missing or invalid purpose claim for WebSocket");
+        }
+        return principalFromClaims(claims);
+    }
+
+    public Claims parseClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public long getExpiryMinutes() {
+        return expiryMinutes;
+    }
+
+    public long getWsExpirySeconds() {
+        return wsExpirySeconds;
+    }
+
+    private UserPrincipal principalFromClaims(Claims claims) {
         Long userId = Long.valueOf(claims.getSubject());
         String role = claims.get("role", String.class);
         Boolean mustChangePassword = claims.get("mustChangePassword", Boolean.class);
@@ -68,17 +116,5 @@ public class JwtService {
                 Boolean.TRUE.equals(mustChangePassword),
                 authorities == null ? List.of() : authorities
         );
-    }
-
-    public Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-    }
-
-    public long getExpiryMinutes() {
-        return expiryMinutes;
     }
 }
