@@ -15,18 +15,22 @@ import java.util.Optional;
 
 public interface ChannelSessionRepository extends JpaRepository<ChannelSession, Long> {
 
+    boolean existsByDoctor_Id(Long doctorId);
+
+    long countByDoctor_IdAndSessionType(Long doctorId, String sessionType);
+
     @EntityGraph(attributePaths = {"doctor", "doctor.specialisation", "room"})
     @Query("""
             SELECT s FROM ChannelSession s
             JOIN s.doctor d
             JOIN d.specialisation sp
-            WHERE (:date IS NULL OR s.sessionDate = :date)
-              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
-              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
-              AND (:sessionType IS NULL OR s.sessionType = :sessionType)
-              AND (:doctorId IS NULL OR d.id = :doctorId)
-              AND (:specialisationId IS NULL OR sp.id = :specialisationId)
-              AND (:status IS NULL OR s.status = :status)
+            WHERE (:#{#date == null} = true OR s.sessionDate = :date)
+              AND (:#{#fromDate == null} = true OR s.sessionDate >= :fromDate)
+              AND (:#{#toDate == null} = true OR s.sessionDate <= :toDate)
+              AND (:#{#sessionType == null} = true OR s.sessionType = :sessionType)
+              AND (:#{#doctorId == null} = true OR d.id = :doctorId)
+              AND (:#{#specialisationId == null} = true OR sp.id = :specialisationId)
+              AND (:#{#status == null} = true OR s.status = :status)
             """)
     Page<ChannelSession> search(
             @Param("date") LocalDate date,

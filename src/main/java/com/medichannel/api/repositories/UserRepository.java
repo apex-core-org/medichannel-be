@@ -49,8 +49,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             SELECT DISTINCT u FROM User u
             JOIN FETCH u.roles r
             WHERE (:roleNamesEmpty = true OR r.name IN :roleNames)
-              AND (:active IS NULL OR u.active = :active)
-              AND (:emailHash IS NULL OR u.emailHash = :emailHash)
+              AND (:#{#active == null} = true OR u.active = :active)
+              AND (:#{#emailHash == null} = true OR u.emailHash = :emailHash)
             ORDER BY u.id
             """)
     List<User> findForAccessList(
