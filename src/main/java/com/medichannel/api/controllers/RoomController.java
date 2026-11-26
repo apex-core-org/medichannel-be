@@ -1,8 +1,8 @@
 
 package com.medichannel.api.controllers;
 
-import com.medichannel.api.dto.request.CreateRoomRequest;
-import com.medichannel.api.dto.request.UpdateRoomRequest;
+import com.medichannel.api.dto.request.room.CreateRoomRequest;
+import com.medichannel.api.dto.request.room.UpdateRoomRequest;
 import com.medichannel.api.dto.response.ApiResponse;
 import com.medichannel.api.dto.response.RoomResponse;
 import com.medichannel.api.services.RoomService;
