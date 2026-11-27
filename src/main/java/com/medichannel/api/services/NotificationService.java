@@ -158,6 +158,7 @@ public class NotificationService {
         payload.put("message", response.message());
         payload.put("sessionId", response.sessionId());
         payload.put("appointmentId", response.appointmentId());
+        payload.put("sessionType", response.sessionType());
         payload.put("read", response.read());
         payload.put("createdAt", response.createdAt());
         return payload;

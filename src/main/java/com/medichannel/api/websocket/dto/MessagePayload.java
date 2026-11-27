@@ -16,6 +16,8 @@ public class MessagePayload {
     private Long consultationId;
     private Long messageId;
     private Long senderUserId;
+    private Long appointmentId;
+    private Long sessionId;
     private String content;
     private OffsetDateTime sentAt;
 }
