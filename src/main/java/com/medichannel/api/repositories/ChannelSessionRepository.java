@@ -15,14 +15,15 @@ import java.util.Optional;
 
 public interface ChannelSessionRepository extends JpaRepository<ChannelSession, Long> {
 
+    // COALESCE avoids PostgreSQL "could not determine data type" on null LocalDate binds.
     @EntityGraph(attributePaths = {"doctor", "doctor.specialisation", "room"})
     @Query("""
             SELECT s FROM ChannelSession s
             JOIN s.doctor d
             JOIN d.specialisation sp
-            WHERE (:date IS NULL OR s.sessionDate = :date)
-              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
-              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
+            WHERE s.sessionDate = COALESCE(:date, s.sessionDate)
+              AND s.sessionDate >= COALESCE(:fromDate, s.sessionDate)
+              AND s.sessionDate <= COALESCE(:toDate, s.sessionDate)
               AND (:sessionType IS NULL OR s.sessionType = :sessionType)
               AND (:doctorId IS NULL OR d.id = :doctorId)
               AND (:specialisationId IS NULL OR sp.id = :specialisationId)
