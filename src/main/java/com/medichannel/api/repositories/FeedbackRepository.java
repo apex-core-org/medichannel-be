@@ -1,7 +1,12 @@
 package com.medichannel.api.repositories;
 
 import com.medichannel.api.entities.Feedback;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +18,28 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
     List<Feedback> findByDoctorIdAndStatus(Long doctorId, String status);
 
     boolean existsByAppointmentId(Long appointmentId);
+
+    @EntityGraph(attributePaths = {
+            "appointment", "patient", "patient.user", "doctor", "moderatedBy"
+    })
+    @Query("""
+            SELECT f FROM Feedback f
+            WHERE (:status IS NULL OR f.status = :status)
+              AND (:doctorId IS NULL OR f.doctor.id = :doctorId)
+            """)
+    Page<Feedback> search(
+            @Param("status") String status,
+            @Param("doctorId") Long doctorId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = {"doctor"})
+    @Query("SELECT f FROM Feedback f WHERE f.status = 'APPROVED' ORDER BY f.createdAt DESC")
+    List<Feedback> findApprovedPublic();
+
+    @EntityGraph(attributePaths = {
+            "appointment", "patient", "patient.user", "doctor", "moderatedBy"
+    })
+    @Query("SELECT f FROM Feedback f WHERE f.id = :id")
+    Optional<Feedback> findByIdWithDetails(@Param("id") Long id);
 }
