@@ -270,10 +270,14 @@ public class ConsultationService {
         ChatMessageResponse response = consultationMapper.toMessageResponse(saved);
         Long recipientUserId = resolveOtherPartyUserId(consultation, principal.getId());
         if (recipientUserId != null) {
+            var appointment = consultation.getAppointment();
+            var session = appointment.getSession();
             realtimePusher.sendMessage(recipientUserId, MessagePayload.builder()
                     .consultationId(consultationId)
                     .messageId(saved.getId())
                     .senderUserId(principal.getId())
+                    .appointmentId(appointment.getId())
+                    .sessionId(session.getId())
                     .content(request.getContent().trim())
                     .sentAt(saved.getSentAt())
                     .build());

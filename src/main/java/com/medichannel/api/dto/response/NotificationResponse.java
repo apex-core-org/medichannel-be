@@ -9,6 +9,7 @@ public record NotificationResponse(
         String message,
         Long sessionId,
         Long appointmentId,
+        String sessionType,
         boolean read,
         OffsetDateTime createdAt
 ) {
