@@ -34,9 +34,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             SELECT a FROM Appointment a
             JOIN a.session s
             WHERE a.patient.id = :patientId
-              AND (:date IS NULL OR s.sessionDate = :date)
-              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
-              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
+              AND s.sessionDate = COALESCE(:date, s.sessionDate)
+              AND s.sessionDate >= COALESCE(:fromDate, s.sessionDate)
+              AND s.sessionDate <= COALESCE(:toDate, s.sessionDate)
               AND (:status IS NULL OR a.status = :status)
               AND (:paymentStatus IS NULL OR a.paymentStatus = :paymentStatus)
               AND (:sessionId IS NULL OR s.id = :sessionId)
@@ -61,9 +61,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("""
             SELECT a FROM Appointment a
             JOIN a.session s
-            WHERE (:date IS NULL OR s.sessionDate = :date)
-              AND (:fromDate IS NULL OR s.sessionDate >= :fromDate)
-              AND (:toDate IS NULL OR s.sessionDate <= :toDate)
+            WHERE s.sessionDate = COALESCE(:date, s.sessionDate)
+              AND s.sessionDate >= COALESCE(:fromDate, s.sessionDate)
+              AND s.sessionDate <= COALESCE(:toDate, s.sessionDate)
               AND (:status IS NULL OR a.status = :status)
               AND (:paymentStatus IS NULL OR a.paymentStatus = :paymentStatus)
               AND (:sessionId IS NULL OR s.id = :sessionId)
