@@ -2,6 +2,7 @@
 package com.medichannel.api.services;
 
 import com.medichannel.api.dto.request.room.CreateRoomRequest;
+import com.medichannel.api.dto.request.room.UpdateRoomActiveRequest;
 import com.medichannel.api.dto.request.room.UpdateRoomRequest;
 import com.medichannel.api.dto.response.RoomResponse;
 import com.medichannel.api.entities.Room;
@@ -99,6 +100,24 @@ public class RoomService {
         room.setActive(false);
 
         roomRepository.save(room);
+    }
+
+    public RoomResponse updateActive(Long id, UpdateRoomActiveRequest request) {
+
+        Room room = findRoomById(id);
+        boolean nextActive = Boolean.TRUE.equals(request.active());
+
+        if (room.isActive() == nextActive) {
+            throw new ConflictException(
+                    nextActive
+                            ? "Room is already active"
+                            : "Room is already inactive"
+            );
+        }
+
+        room.setActive(nextActive);
+
+        return mapToResponse(roomRepository.save(room));
     }
 
     // Find room by ID or throw exception

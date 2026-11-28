@@ -22,4 +22,7 @@ public class FeedbackResponse {
     private String comment;
     private String status;
     private OffsetDateTime createdAt;
+    private OffsetDateTime moderatedAt;
+    private Long moderatedById;
+    private String moderatedByName;
 }

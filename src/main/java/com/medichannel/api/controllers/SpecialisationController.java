@@ -44,6 +44,14 @@ public class SpecialisationController {
                 .body(ApiResponse.created("Specialisation created successfully", data));
     }
 
+    @GetMapping("/public")
+    public ResponseEntity<ApiResponse<List<SpecialisationResponse>>> listPublic() {
+        List<SpecialisationResponse> data = specialisationService.listPublicActive();
+        return ResponseEntity.ok(
+                ApiResponse.ok("Specialisations retrieved successfully", data)
+        );
+    }
+
     @GetMapping
     @PreAuthorize("hasAuthority('SPECIALISATION_READ')")
     public ResponseEntity<ApiResponse<List<SpecialisationResponse>>> getAll(

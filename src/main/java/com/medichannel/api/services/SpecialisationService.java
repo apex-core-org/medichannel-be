@@ -55,6 +55,14 @@ public class SpecialisationService {
     }
 
     @Transactional(readOnly = true)
+    public List<SpecialisationResponse> listPublicActive() {
+        return specialisationRepository.findFiltered(true, false, "")
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public SpecialisationResponse getSpecialisationById(Long id) {
 
         return mapToResponse(findSpecialisationById(id));
