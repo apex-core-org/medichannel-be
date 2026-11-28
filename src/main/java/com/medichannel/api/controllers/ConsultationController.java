@@ -1,5 +1,6 @@
 package com.medichannel.api.controllers;
 
+import com.medichannel.api.common.http.ClientIpResolver;
 import com.medichannel.api.dto.request.consultation.SendChatMessageRequest;
 import com.medichannel.api.dto.request.consultation.UpdateConsultationRequest;
 import com.medichannel.api.dto.response.ApiResponse;
@@ -7,6 +8,7 @@ import com.medichannel.api.dto.response.consultation.ChatMessageResponse;
 import com.medichannel.api.dto.response.consultation.ConsultationResponse;
 import com.medichannel.api.security.UserPrincipal;
 import com.medichannel.api.services.ConsultationService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -50,11 +52,14 @@ public class ConsultationController {
     @PreAuthorize("hasAuthority('CONSULTATION_READ')")
     public ResponseEntity<ApiResponse<ConsultationResponse>> getByAppointment(
             @PathVariable Long appointmentId,
-            @AuthenticationPrincipal UserPrincipal principal
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest httpRequest
     ) {
         return ResponseEntity.ok(ApiResponse.ok(
                 "OK",
-                consultationService.getByAppointmentId(appointmentId, principal)
+                consultationService.getByAppointmentId(
+                        appointmentId, principal, ClientIpResolver.resolve(httpRequest)
+                )
         ));
     }
 
@@ -62,9 +67,13 @@ public class ConsultationController {
     @PreAuthorize("hasAuthority('CONSULTATION_READ')")
     public ResponseEntity<ApiResponse<ConsultationResponse>> getById(
             @PathVariable Long id,
-            @AuthenticationPrincipal UserPrincipal principal
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(ApiResponse.ok("OK", consultationService.getById(id, principal)));
+        return ResponseEntity.ok(ApiResponse.ok(
+                "OK",
+                consultationService.getById(id, principal, ClientIpResolver.resolve(httpRequest))
+        ));
     }
 
     @PatchMapping("/{id}")

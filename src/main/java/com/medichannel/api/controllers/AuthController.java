@@ -1,5 +1,7 @@
 package com.medichannel.api.controllers;
 
+import com.medichannel.api.common.http.ClientIpResolver;
+import com.medichannel.api.dto.request.ChangePasswordRequest;
 import com.medichannel.api.dto.request.LoginRequest;
 import com.medichannel.api.dto.request.RegisterRequest;
 import com.medichannel.api.dto.response.ApiResponse;
@@ -10,6 +12,7 @@ import com.medichannel.api.security.JwtCookieService;
 import com.medichannel.api.security.JwtService;
 import com.medichannel.api.security.UserPrincipal;
 import com.medichannel.api.services.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -42,11 +45,28 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse data = authService.login(request);
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        AuthResponse data = authService.login(request, ClientIpResolver.resolve(httpRequest));
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, jwtCookieService.createAccessTokenCookie(data.getToken()).toString())
                 .body(ApiResponse.ok("Login successful", data));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<ApiResponse<AuthResponse>> changePassword(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        AuthResponse data = authService.changePassword(
+                principal, request, ClientIpResolver.resolve(httpRequest)
+        );
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, jwtCookieService.createAccessTokenCookie(data.getToken()).toString())
+                .body(ApiResponse.ok("Password changed successfully", data));
     }
 
     @PostMapping("/logout")
