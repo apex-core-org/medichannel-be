@@ -19,6 +19,7 @@ import com.medichannel.api.exceptions.ConflictException;
 import com.medichannel.api.mappers.AppointmentMapper;
 import com.medichannel.api.repositories.AppointmentRepository;
 import com.medichannel.api.repositories.ChannelSessionRepository;
+import com.medichannel.api.repositories.DoctorRepository;
 import com.medichannel.api.repositories.PatientRepository;
 import com.medichannel.api.repositories.UserRepository;
 import com.medichannel.api.security.UserPrincipal;
@@ -63,6 +64,8 @@ class AppointmentServiceTest {
     @Mock
     private ChannelSessionRepository channelSessionRepository;
     @Mock
+    private DoctorRepository doctorRepository;
+    @Mock
     private PatientRepository patientRepository;
     @Mock
     private UserRepository userRepository;
@@ -76,8 +79,10 @@ class AppointmentServiceTest {
 
     private UserPrincipal patientPrincipal;
     private UserPrincipal otherPrincipal;
+    private UserPrincipal doctorPrincipal;
     private User patientUser;
     private Patient patient;
+    private Doctor doctor;
     private ChannelSession physicalSession;
     private Appointment bookedAppointment;
 
@@ -89,11 +94,14 @@ class AppointmentServiceTest {
         otherPrincipal = new UserPrincipal(99L, "CUSTOMER", false, true, List.of(
                 "APPOINTMENT_READ"
         ));
+        doctorPrincipal = new UserPrincipal(20L, "DOCTOR", false, true, List.of(
+                "QUEUE_READ", "QUEUE_WRITE"
+        ));
 
         patientUser = User.builder().id(10L).build();
         patient = Patient.builder().id(1L).user(patientUser).build();
 
-        Doctor doctor = Doctor.builder().id(5L).displayName("Dr. Nimal Silva").build();
+        doctor = Doctor.builder().id(5L).displayName("Dr. Nimal Silva").build();
         Room room = Room.builder().id(3L).roomCode("R101").name("Room 101").active(true).build();
 
         physicalSession = ChannelSession.builder()
@@ -290,5 +298,38 @@ class AppointmentServiceTest {
         assertEquals("CASH", response.getPaymentMethod());
         assertNull(response.getReason());
         assertEquals(PaymentStatus.PAID.name(), bookedAppointment.getPaymentStatus());
+    }
+
+    @Test
+    void listForDoctorSession_whenOwner_returnsAppointmentsWithReason() {
+        AppointmentResponse mapped = AppointmentResponse.builder()
+                .id(50L)
+                .appointmentNumber((short) 1)
+                .patientName("Asha Perera")
+                .reason("Chest pain")
+                .build();
+
+        when(channelSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(physicalSession));
+        when(doctorRepository.findByUserId(20L)).thenReturn(Optional.of(doctor));
+        when(appointmentRepository.findBySessionIdWithDetailsOrdered(100L))
+                .thenReturn(List.of(bookedAppointment));
+        when(appointmentMapper.toResponse(bookedAppointment, true)).thenReturn(mapped);
+
+        List<AppointmentResponse> responses = appointmentService.listForDoctorSession(100L, doctorPrincipal);
+
+        assertEquals(1, responses.size());
+        assertEquals("Chest pain", responses.getFirst().getReason());
+        verify(appointmentMapper).toResponse(bookedAppointment, true);
+    }
+
+    @Test
+    void listForDoctorSession_whenOtherDoctor_throwsAccessDenied() {
+        Doctor otherDoctor = Doctor.builder().id(99L).displayName("Other").build();
+        when(channelSessionRepository.findByIdWithDetails(100L)).thenReturn(Optional.of(physicalSession));
+        when(doctorRepository.findByUserId(20L)).thenReturn(Optional.of(otherDoctor));
+
+        assertThrows(AccessDeniedException.class,
+                () -> appointmentService.listForDoctorSession(100L, doctorPrincipal));
+        verify(appointmentRepository, never()).findBySessionIdWithDetailsOrdered(any());
     }
 }

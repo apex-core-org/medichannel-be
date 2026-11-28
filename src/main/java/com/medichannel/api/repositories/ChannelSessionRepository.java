@@ -15,6 +15,10 @@ import java.util.Optional;
 
 public interface ChannelSessionRepository extends JpaRepository<ChannelSession, Long> {
 
+    boolean existsByDoctor_Id(Long doctorId);
+
+    long countByDoctor_IdAndSessionType(Long doctorId, String sessionType);
+
     // COALESCE avoids PostgreSQL "could not determine data type" on null LocalDate binds.
     @EntityGraph(attributePaths = {"doctor", "doctor.specialisation", "room"})
     @Query("""

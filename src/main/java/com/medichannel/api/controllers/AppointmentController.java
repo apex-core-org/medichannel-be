@@ -9,6 +9,7 @@ import com.medichannel.api.dto.response.PageResponse;
 import com.medichannel.api.dto.response.appointment.AppointmentResponse;
 import com.medichannel.api.security.UserPrincipal;
 import com.medichannel.api.services.AppointmentService;
+import com.medichannel.api.services.ConsultationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -32,6 +33,7 @@ import java.time.LocalDate;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final ConsultationService consultationService;
 
     @PostMapping
     @PreAuthorize("hasAuthority('APPOINTMENT_WRITE')")
@@ -113,6 +115,30 @@ public class AppointmentController {
         return ResponseEntity.ok(ApiResponse.ok(
                 "Appointment cancelled",
                 appointmentService.cancel(id, body, principal)
+        ));
+    }
+
+    @PostMapping("/{id}/call")
+    @PreAuthorize("hasAuthority('QUEUE_WRITE')")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> call(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Patient called",
+                consultationService.call(id, principal)
+        ));
+    }
+
+    @PostMapping("/{id}/no-show")
+    @PreAuthorize("hasAuthority('QUEUE_WRITE')")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> markNoShow(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Marked as no-show",
+                consultationService.markNoShow(id, principal)
         ));
     }
 

@@ -23,6 +23,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findBySessionId(Long sessionId);
 
+    @EntityGraph(attributePaths = {
+            "session", "session.doctor", "session.room", "patient", "patient.user"
+    })
+    @Query("""
+            SELECT a FROM Appointment a
+            WHERE a.session.id = :sessionId
+            ORDER BY a.appointmentNumber ASC
+            """)
+    List<Appointment> findBySessionIdWithDetailsOrdered(@Param("sessionId") Long sessionId);
+
     boolean existsByBookingReference(String bookingReference);
 
     boolean existsBySessionIdAndPatientIdAndStatusNot(Long sessionId, Long patientId, String status);

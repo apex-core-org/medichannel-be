@@ -17,6 +17,32 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
 
     List<Feedback> findByDoctorIdAndStatus(Long doctorId, String status);
 
+    List<Feedback> findByPatientIdOrderByCreatedAtDesc(Long patientId);
+
+    @Query("""
+            SELECT DISTINCT f FROM Feedback f
+            JOIN FETCH f.appointment a
+            JOIN FETCH a.session
+            JOIN FETCH f.patient p
+            LEFT JOIN FETCH p.user
+            JOIN FETCH f.doctor
+            WHERE f.doctor.id = :doctorId
+            ORDER BY f.createdAt DESC
+            """)
+    List<Feedback> findByDoctorIdWithDetails(@Param("doctorId") Long doctorId);
+
+    @Query("""
+            SELECT DISTINCT f FROM Feedback f
+            JOIN FETCH f.appointment a
+            JOIN FETCH a.session
+            JOIN FETCH f.patient p
+            LEFT JOIN FETCH p.user
+            JOIN FETCH f.doctor
+            WHERE f.patient.id = :patientId
+            ORDER BY f.createdAt DESC
+            """)
+    List<Feedback> findByPatientIdWithDetails(@Param("patientId") Long patientId);
+
     boolean existsByAppointmentId(Long appointmentId);
 
     @EntityGraph(attributePaths = {

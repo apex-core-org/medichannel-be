@@ -8,10 +8,12 @@ import com.medichannel.api.dto.request.channelsession.DelayChannelSessionRequest
 import com.medichannel.api.dto.request.channelsession.UpdateChannelSessionRequest;
 import com.medichannel.api.dto.response.PageResponse;
 import com.medichannel.api.dto.response.channelsession.ChannelSessionResponse;
+import com.medichannel.api.entities.Appointment;
 import com.medichannel.api.entities.ChannelSession;
 import com.medichannel.api.entities.Doctor;
 import com.medichannel.api.entities.Room;
 import com.medichannel.api.entities.User;
+import com.medichannel.api.enums.AppointmentStatus;
 import com.medichannel.api.enums.SessionStatus;
 import com.medichannel.api.enums.SessionType;
 import com.medichannel.api.exceptions.BadRequestException;
@@ -34,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -48,6 +51,7 @@ public class ChannelSessionService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
     private final ChannelSessionMapper channelSessionMapper;
 
     @Transactional(readOnly = true)
@@ -87,6 +91,22 @@ public class ChannelSessionService {
         );
 
         return Pagination.fromPage(page, pageParams, channelSessionMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ChannelSessionResponse> listMine(
+            UserPrincipal principal,
+            LocalDate date,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sessionType,
+            String status,
+            Integer limit,
+            Integer offset
+    ) {
+        Doctor doctor = doctorRepository.findByUserId(principal.getId())
+                .orElseThrow(() -> new AccessDeniedException("Insufficient permissions"));
+        return list(date, fromDate, toDate, sessionType, doctor.getId(), null, status, limit, offset);
     }
 
     @Transactional(readOnly = true)
@@ -196,17 +216,31 @@ public class ChannelSessionService {
         ChannelSession session = channelSessionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
+        // Doctors may delay only their own sessions; managers use SESSION_UPDATE without ownership.
+        doctorRepository.findByUserId(principal.getId()).ifPresent(caller -> {
+            if (!caller.getId().equals(session.getDoctor().getId())) {
+                throw new AccessDeniedException("Insufficient permissions");
+            }
+        });
+
         if (SessionStatus.CANCELLED.name().equals(session.getStatus())
                 || SessionStatus.COMPLETED.name().equals(session.getStatus())) {
             throw new BadRequestException("Cannot delay a " + session.getStatus() + " session");
         }
 
-        int nextDelay = session.getDelayMinutes() + request.getDelayMinutes();
+        short addedMinutes = request.getDelayMinutes();
+        int nextDelay = session.getDelayMinutes() + addedMinutes;
         if (nextDelay > Short.MAX_VALUE) {
             throw new BadRequestException("delayMinutes total is too large");
         }
         session.setDelayMinutes((short) nextDelay);
         channelSessionRepository.save(session);
+
+        // Notify before audit write so appointment queries do not flush an append-only audit row.
+        notifyBookedPatientsSessionDelayed(session, addedMinutes);
+
+        ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
         auditLogService.record(
                 principal,
@@ -220,8 +254,6 @@ public class ChannelSessionService {
                 )
         );
 
-        ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
         return channelSessionMapper.toResponse(details);
     }
 
@@ -248,12 +280,38 @@ public class ChannelSessionService {
         session.setCancelReason(request.getReason().trim());
         channelSessionRepository.save(session);
 
+        // Capture active bookings before bulk cancel so we can notify them.
+        List<Appointment> toNotify = appointmentRepository.findBySessionIdWithDetailsOrdered(session.getId())
+                .stream()
+                .filter(appointment -> !AppointmentStatus.CANCELLED.name().equals(appointment.getStatus())
+                        && !AppointmentStatus.COMPLETED.name().equals(appointment.getStatus())
+                        && !AppointmentStatus.NO_SHOW.name().equals(appointment.getStatus()))
+                .toList();
+
         appointmentRepository.cancelActiveBySessionId(
                 session.getId(),
                 OffsetDateTime.now(),
                 actor,
                 "Session cancelled: " + session.getCancelReason()
         );
+
+        String doctorName = doctorDisplayName(session);
+        for (Appointment appointment : toNotify) {
+            if (appointment.getPatient() == null || appointment.getPatient().getUser() == null) {
+                continue;
+            }
+            notificationService.notifyUser(
+                    appointment.getPatient().getUser().getId(),
+                    "SESSION_CANCELLED",
+                    "Session cancelled",
+                    "Your session with " + doctorName + " was cancelled: " + session.getCancelReason(),
+                    session.getId(),
+                    appointment.getId()
+            );
+        }
+
+        ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
         auditLogService.record(
                 principal,
@@ -264,8 +322,6 @@ public class ChannelSessionService {
                 Map.of("reason", session.getCancelReason())
         );
 
-        ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
         return channelSessionMapper.toResponse(details);
     }
 
@@ -282,6 +338,8 @@ public class ChannelSessionService {
 
         session.setStatus(SessionStatus.IN_PROGRESS.name());
         channelSessionRepository.save(session);
+
+        notifyBookedPatientsSessionStarted(session);
 
         ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
@@ -300,6 +358,18 @@ public class ChannelSessionService {
 
         session.setStatus(SessionStatus.COMPLETED.name());
         channelSessionRepository.save(session);
+
+        // Remaining waiting patients become NO_SHOW when the doctor ends the session.
+        List<Appointment> remaining = appointmentRepository.findBySessionIdWithDetailsOrdered(session.getId());
+        for (Appointment appointment : remaining) {
+            String status = appointment.getStatus();
+            if (!AppointmentStatus.BOOKED.name().equals(status)
+                    && !AppointmentStatus.ARRIVED.name().equals(status)) {
+                continue;
+            }
+            appointment.setStatus(AppointmentStatus.NO_SHOW.name());
+            appointmentRepository.save(appointment);
+        }
 
         ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
@@ -331,6 +401,62 @@ public class ChannelSessionService {
         if (!caller.getId().equals(session.getDoctor().getId())) {
             throw new AccessDeniedException("Insufficient permissions");
         }
+    }
+
+    private void notifyBookedPatientsSessionStarted(ChannelSession session) {
+        String doctorName = doctorDisplayName(session);
+        notifyActiveBookedPatients(
+                session,
+                "SESSION_STARTED",
+                "Session started",
+                "Your session with " + doctorName + " has started. Please be ready."
+        );
+    }
+
+    private void notifyBookedPatientsSessionDelayed(ChannelSession session, short addedMinutes) {
+        String doctorName = doctorDisplayName(session);
+        notifyActiveBookedPatients(
+                session,
+                "SESSION_DELAYED",
+                "Session delayed",
+                "Your session with " + doctorName + " has been delayed by "
+                        + addedMinutes + " minutes. Total delay is now "
+                        + session.getDelayMinutes() + " minutes."
+        );
+    }
+
+    private void notifyActiveBookedPatients(
+            ChannelSession session,
+            String notificationType,
+            String title,
+            String message
+    ) {
+        List<Appointment> appointments = appointmentRepository.findBySessionIdWithDetailsOrdered(session.getId());
+        for (Appointment appointment : appointments) {
+            if (AppointmentStatus.CANCELLED.name().equals(appointment.getStatus())
+                    || AppointmentStatus.COMPLETED.name().equals(appointment.getStatus())
+                    || AppointmentStatus.NO_SHOW.name().equals(appointment.getStatus())) {
+                continue;
+            }
+            if (appointment.getPatient() == null || appointment.getPatient().getUser() == null) {
+                continue;
+            }
+            notificationService.notifyUser(
+                    appointment.getPatient().getUser().getId(),
+                    notificationType,
+                    title,
+                    message,
+                    session.getId(),
+                    appointment.getId()
+            );
+        }
+    }
+
+    private static String doctorDisplayName(ChannelSession session) {
+        if (session.getDoctor() != null && session.getDoctor().getDisplayName() != null) {
+            return session.getDoctor().getDisplayName();
+        }
+        return "your doctor";
     }
 
     private ConflictException overlapConflict(DataIntegrityViolationException ex) {
