@@ -64,6 +64,8 @@ class ChannelSessionServiceTest {
     @Mock
     private AuditLogService auditLogService;
     @Mock
+    private NotificationService notificationService;
+    @Mock
     private ChannelSessionMapper channelSessionMapper;
 
     @InjectMocks
@@ -138,6 +140,7 @@ class ChannelSessionServiceTest {
         when(channelSessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(session));
         when(doctorRepository.findByUserId(20L)).thenReturn(Optional.of(doctor));
         when(channelSessionRepository.save(session)).thenReturn(session);
+        when(appointmentRepository.findBySessionIdWithDetailsOrdered(1L)).thenReturn(List.of());
         when(channelSessionRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(session));
         when(channelSessionMapper.toResponse(session)).thenReturn(mapped);
 
@@ -145,6 +148,7 @@ class ChannelSessionServiceTest {
 
         assertEquals(SessionStatus.IN_PROGRESS.name(), response.getStatus());
         assertEquals(SessionStatus.IN_PROGRESS.name(), session.getStatus());
+        verify(appointmentRepository).findBySessionIdWithDetailsOrdered(1L);
     }
 
     @Test
@@ -191,7 +195,9 @@ class ChannelSessionServiceTest {
                 .build();
 
         when(channelSessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(session));
+        when(doctorRepository.findByUserId(10L)).thenReturn(Optional.empty());
         when(channelSessionRepository.save(session)).thenReturn(session);
+        when(appointmentRepository.findBySessionIdWithDetailsOrdered(1L)).thenReturn(List.of());
         when(channelSessionRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(session));
         when(channelSessionMapper.toResponse(session)).thenReturn(mapped);
 
@@ -206,6 +212,7 @@ class ChannelSessionServiceTest {
                 isNull(),
                 any()
         );
+        verify(appointmentRepository).findBySessionIdWithDetailsOrdered(1L);
     }
 
     @Test
@@ -233,6 +240,40 @@ class ChannelSessionServiceTest {
         assertEquals(50, page.getLimit());
         assertEquals(1, page.getItems().size());
         assertEquals(20, page.getItems().getFirst().getNumbersLeft());
+    }
+
+    @Test
+    void listMine_whenNoDoctorProfile_throwsAccessDenied() {
+        when(doctorRepository.findByUserId(20L)).thenReturn(Optional.empty());
+
+        assertThrows(AccessDeniedException.class, () -> channelSessionService.listMine(
+                doctorPrincipal, null, null, null, null, null, null, null
+        ));
+    }
+
+    @Test
+    void listMine_scopesToCallerDoctor() {
+        ChannelSession session = scheduledSession();
+        ChannelSessionResponse mapped = ChannelSessionResponse.builder()
+                .id(1L)
+                .doctorId(5L)
+                .build();
+
+        when(doctorRepository.findByUserId(20L)).thenReturn(Optional.of(doctor));
+        when(channelSessionRepository.search(
+                isNull(), isNull(), isNull(), isNull(), eq(5L), isNull(), isNull(), any(Pageable.class)
+        )).thenReturn(new PageImpl<>(List.of(session)));
+        when(channelSessionMapper.toResponse(session)).thenReturn(mapped);
+
+        PageResponse<ChannelSessionResponse> page = channelSessionService.listMine(
+                doctorPrincipal, null, null, null, null, null, 20, 0
+        );
+
+        assertEquals(1, page.getItems().size());
+        assertEquals(5L, page.getItems().getFirst().getDoctorId());
+        verify(channelSessionRepository).search(
+                isNull(), isNull(), isNull(), isNull(), eq(5L), isNull(), isNull(), any(Pageable.class)
+        );
     }
 
     private CreateChannelSessionRequest baseCreateRequest() {
