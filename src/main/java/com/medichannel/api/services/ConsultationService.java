@@ -52,6 +52,7 @@ public class ConsultationService {
     private final ConsultationMapper consultationMapper;
     private final AppointmentMapper appointmentMapper;
     private final RealtimePusher realtimePusher;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public AppointmentResponse call(Long appointmentId, UserPrincipal principal) {
@@ -146,19 +147,46 @@ public class ConsultationService {
     }
 
     @Transactional(readOnly = true)
-    public ConsultationResponse getByAppointmentId(Long appointmentId, UserPrincipal principal) {
+    public ConsultationResponse getByAppointmentId(
+            Long appointmentId,
+            UserPrincipal principal,
+            String ipAddress
+    ) {
         Consultation consultation = consultationRepository.findByAppointmentIdWithDetails(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Consultation not found"));
         assertCanView(consultation, principal);
+        recordConsultationOpened(consultation, principal, ipAddress);
         return consultationMapper.toResponse(consultation);
     }
 
     @Transactional(readOnly = true)
-    public ConsultationResponse getById(Long id, UserPrincipal principal) {
+    public ConsultationResponse getById(Long id, UserPrincipal principal, String ipAddress) {
         Consultation consultation = consultationRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Consultation not found"));
         assertCanView(consultation, principal);
+        recordConsultationOpened(consultation, principal, ipAddress);
         return consultationMapper.toResponse(consultation);
+    }
+
+    private void recordConsultationOpened(
+            Consultation consultation,
+            UserPrincipal principal,
+            String ipAddress
+    ) {
+        Long appointmentId = consultation.getAppointment() != null
+                ? consultation.getAppointment().getId()
+                : null;
+        auditLogService.record(
+                principal,
+                "CONSULTATION_OPENED",
+                "CONSULTATION",
+                consultation.getId(),
+                ipAddress,
+                java.util.Map.of(
+                        "consultationId", consultation.getId(),
+                        "appointmentId", appointmentId == null ? -1L : appointmentId
+                )
+        );
     }
 
     @Transactional(readOnly = true)

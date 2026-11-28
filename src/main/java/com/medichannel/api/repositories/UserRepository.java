@@ -5,11 +5,29 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    long countByActiveTrue();
+
+    long countByActiveFalse();
+
+    long countByMustChangePasswordTrue();
+
+    @Query("SELECT COUNT(u) FROM User u WHERE u.lockedUntil IS NOT NULL AND u.lockedUntil > :now")
+    long countCurrentlyLocked(@Param("now") OffsetDateTime now);
+
+    @Query("""
+            SELECT r.name, COUNT(DISTINCT u.id)
+            FROM User u
+            JOIN u.roles r
+            GROUP BY r.name
+            """)
+    List<Object[]> countGroupedByRole();
 
     Optional<User> findByEmailHash(String emailHash);
 
