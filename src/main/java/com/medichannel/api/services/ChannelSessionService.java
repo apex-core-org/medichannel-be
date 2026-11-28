@@ -249,7 +249,7 @@ public class ChannelSessionService {
                 session.getId(),
                 ipAddress,
                 Map.of(
-                        "addedMinutes", (int) addedMinutes,
+                        "addedMinutes", request.getDelayMinutes().intValue(),
                         "delayMinutes", (int) session.getDelayMinutes()
                 )
         );
