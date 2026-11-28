@@ -42,7 +42,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private static final String GENERIC_LOGIN_ERROR = "Invalid email or password";
+    private static final String GENERIC_LOGIN_ERROR = "Invalid email/phone or password";
+    private static final java.util.regex.Pattern PHONE_LOGIN =
+            java.util.regex.Pattern.compile("^07\\d{8}$");
     private static final short MAX_FAILED_LOGINS = 5;
     private static final int LOCK_MINUTES = 15;
     private static final String TEMP_PASSWORD_CHARS =
@@ -87,13 +89,15 @@ public class AuthService {
 
         userRepository.save(user);
 
+        String phone = request.getPhone().trim();
         Patient patient = Patient.builder()
                 .user(user)
                 .nicEnc(aesGcmService.encrypt(request.getNic().trim().toUpperCase()))
                 .nicHash(nicHash)
                 .dobEnc(aesGcmService.encrypt(request.getDob()))
                 .gender(request.getGender())
-                .phoneEnc(aesGcmService.encrypt(request.getPhone()))
+                .phoneEnc(aesGcmService.encrypt(phone))
+                .phoneHash(hmacService.hashPhone(phone))
                 .addressEnc(aesGcmService.encrypt(request.getAddress().trim()))
                 .build();
         patientRepository.save(patient);
@@ -103,8 +107,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        String emailHash = hmacService.hashEmail(request.getEmail());
-        User user = userRepository.findByEmailHashWithRolesAndPermissions(emailHash)
+        User user = findUserForLogin(request.getEmail())
                 .orElseThrow(() -> new UnauthorizedException(GENERIC_LOGIN_ERROR));
 
         if (!user.isActive()) {
@@ -133,6 +136,20 @@ public class AuthService {
         userRepository.save(user);
 
         return buildAuthResponse(user);
+    }
+
+    private java.util.Optional<User> findUserForLogin(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            return java.util.Optional.empty();
+        }
+        String value = identifier.trim();
+        if (PHONE_LOGIN.matcher(value).matches()) {
+            return patientRepository.findByPhoneHash(hmacService.hashPhone(value))
+                    .map(Patient::getUser)
+                    .map(User::getId)
+                    .flatMap(userRepository::findByIdWithRolesAndPermissions);
+        }
+        return userRepository.findByEmailHashWithRolesAndPermissions(hmacService.hashEmail(value));
     }
 
     @Transactional(readOnly = true)

@@ -215,8 +215,8 @@ public class ChannelSessionService {
                 session.getId(),
                 ipAddress,
                 Map.of(
-                        "addedMinutes", request.getDelayMinutes(),
-                        "delayMinutes", session.getDelayMinutes()
+                        "addedMinutes", request.getDelayMinutes().intValue(),
+                        "delayMinutes", (int) session.getDelayMinutes()
                 )
         );
 

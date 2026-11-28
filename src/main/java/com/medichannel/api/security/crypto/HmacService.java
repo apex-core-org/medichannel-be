@@ -37,6 +37,13 @@ public class HmacService {
         return hash(nic.trim().toUpperCase());
     }
 
+    public String hashPhone(String phone) {
+        if (phone == null) {
+            throw new IllegalArgumentException("phone must not be null");
+        }
+        return hash(phone.trim());
+    }
+
     public String hash(String normalisedValue) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
