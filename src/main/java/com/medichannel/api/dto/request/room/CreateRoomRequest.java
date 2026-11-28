@@ -1,10 +1,9 @@
-
-package com.medichannel.api.dto.request;
+package com.medichannel.api.dto.request.room;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public record UpdateRoomRequest(
+public record CreateRoomRequest(
 
         @NotBlank(message = "Room code is required")
         @Size(max = 20, message = "Room code cannot exceed 20 characters")
