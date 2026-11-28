@@ -1,5 +1,6 @@
 package com.medichannel.api.services;
 
+import com.medichannel.api.dto.request.ChangePasswordRequest;
 import com.medichannel.api.dto.request.CreateStaffRequest;
 import com.medichannel.api.dto.request.LoginRequest;
 import com.medichannel.api.dto.request.RegisterRequest;
@@ -35,6 +36,8 @@ import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -60,6 +63,7 @@ public class AuthService {
     private final AesGcmService aesGcmService;
     private final HmacService hmacService;
     private final JwtService jwtService;
+    private final AuditLogService auditLogService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -106,16 +110,46 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse login(LoginRequest request) {
-        User user = findUserForLogin(request.getEmail())
-                .orElseThrow(() -> new UnauthorizedException(GENERIC_LOGIN_ERROR));
+    public AuthResponse login(LoginRequest request, String ipAddress) {
+        String identifier = request.getEmail() == null ? "" : request.getEmail().trim();
+        String identifierType = PHONE_LOGIN.matcher(identifier).matches() ? "phone" : "email";
 
+        Optional<User> found = findUserForLogin(identifier);
+        if (found.isEmpty()) {
+            auditLogService.recordForUser(
+                    null,
+                    "LOGIN_FAILED",
+                    "AUTH",
+                    null,
+                    ipAddress,
+                    Map.of("identifierType", identifierType)
+            );
+            throw new UnauthorizedException(GENERIC_LOGIN_ERROR);
+        }
+
+        User user = found.get();
         if (!user.isActive()) {
+            auditLogService.recordForUser(
+                    user.getId(),
+                    "LOGIN_FAILED",
+                    "AUTH",
+                    user.getId(),
+                    ipAddress,
+                    Map.of("identifierType", identifierType, "reason", "inactive")
+            );
             throw new UnauthorizedException(GENERIC_LOGIN_ERROR);
         }
 
         OffsetDateTime now = OffsetDateTime.now();
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            auditLogService.recordForUser(
+                    user.getId(),
+                    "LOGIN_FAILED",
+                    "AUTH",
+                    user.getId(),
+                    ipAddress,
+                    Map.of("identifierType", identifierType, "reason", "locked")
+            );
             throw new UnauthorizedException("Account is temporarily locked. Try again later");
         }
 
@@ -125,8 +159,26 @@ public class AuthService {
             if (failures >= MAX_FAILED_LOGINS) {
                 user.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
                 user.setFailedLoginCount((short) 0);
+                userRepository.save(user);
+                auditLogService.recordForUser(
+                        user.getId(),
+                        "ACCOUNT_LOCKED",
+                        "USER",
+                        user.getId(),
+                        ipAddress,
+                        Map.of("lockMinutes", LOCK_MINUTES)
+                );
+            } else {
+                userRepository.save(user);
             }
-            userRepository.save(user);
+            auditLogService.recordForUser(
+                    user.getId(),
+                    "LOGIN_FAILED",
+                    "AUTH",
+                    user.getId(),
+                    ipAddress,
+                    Map.of("identifierType", identifierType)
+            );
             throw new UnauthorizedException(GENERIC_LOGIN_ERROR);
         }
 
@@ -135,12 +187,53 @@ public class AuthService {
         user.setLastLoginAt(now);
         userRepository.save(user);
 
+        AuthResponse response = buildAuthResponse(user);
+        auditLogService.recordForUser(
+                user.getId(),
+                "LOGIN_SUCCESS",
+                "AUTH",
+                user.getId(),
+                ipAddress,
+                Map.of("role", response.getRole())
+        );
+        return response;
+    }
+
+    @Transactional
+    public AuthResponse changePassword(
+            UserPrincipal principal,
+            ChangePasswordRequest request,
+            String ipAddress
+    ) {
+        User user = userRepository.findByIdWithRolesAndPermissions(principal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from the current password");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+
+        auditLogService.record(
+                principal,
+                "PASSWORD_CHANGED",
+                "USER",
+                user.getId(),
+                ipAddress,
+                Map.of()
+        );
+
         return buildAuthResponse(user);
     }
 
-    private java.util.Optional<User> findUserForLogin(String identifier) {
+    private Optional<User> findUserForLogin(String identifier) {
         if (identifier == null || identifier.isBlank()) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         String value = identifier.trim();
         if (PHONE_LOGIN.matcher(value).matches()) {
