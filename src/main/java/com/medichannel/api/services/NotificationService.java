@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -37,7 +38,8 @@ public class NotificationService {
     private static final Set<String> ONCE_PER_APPOINTMENT = Set.of(
             "THREE_AWAY",
             "CALLED",
-            "CONSULTATION_STARTED"
+            "CONSULTATION_STARTED",
+            "SESSION_STARTED"
     );
 
     private final NotificationRepository notificationRepository;
@@ -47,7 +49,11 @@ public class NotificationService {
     private final NotificationMapper notificationMapper;
     private final RealtimePusher realtimePusher;
 
-    @Transactional
+    /**
+     * Runs in a nested transaction so a unique-constraint skip does not abort the caller TX
+     * (PostgreSQL marks the whole TX aborted after a failed statement).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Optional<NotificationResponse> notifyUser(
             Long userId,
             String notificationType,
@@ -56,6 +62,16 @@ public class NotificationService {
             Long sessionId,
             Long appointmentId
     ) {
+        if (appointmentId != null && ONCE_PER_APPOINTMENT.contains(notificationType)
+                && notificationRepository.existsByAppointment_IdAndType(appointmentId, notificationType)) {
+            log.debug(
+                    "Skipping duplicate notification type={} appointmentId={}",
+                    notificationType,
+                    appointmentId
+            );
+            return Optional.empty();
+        }
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -142,6 +158,7 @@ public class NotificationService {
         payload.put("message", response.message());
         payload.put("sessionId", response.sessionId());
         payload.put("appointmentId", response.appointmentId());
+        payload.put("sessionType", response.sessionType());
         payload.put("read", response.read());
         payload.put("createdAt", response.createdAt());
         return payload;

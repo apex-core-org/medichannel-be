@@ -10,6 +10,7 @@ import com.medichannel.api.dto.response.PageResponse;
 import com.medichannel.api.dto.response.appointment.AppointmentResponse;
 import com.medichannel.api.entities.Appointment;
 import com.medichannel.api.entities.ChannelSession;
+import com.medichannel.api.entities.Doctor;
 import com.medichannel.api.entities.Patient;
 import com.medichannel.api.entities.User;
 import com.medichannel.api.enums.AppointmentStatus;
@@ -23,6 +24,7 @@ import com.medichannel.api.exceptions.ResourceNotFoundException;
 import com.medichannel.api.mappers.AppointmentMapper;
 import com.medichannel.api.repositories.AppointmentRepository;
 import com.medichannel.api.repositories.ChannelSessionRepository;
+import com.medichannel.api.repositories.DoctorRepository;
 import com.medichannel.api.repositories.PatientRepository;
 import com.medichannel.api.repositories.UserRepository;
 import com.medichannel.api.security.UserPrincipal;
@@ -40,6 +42,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -49,6 +52,7 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final ChannelSessionRepository channelSessionRepository;
+    private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
     private final AesGcmService aesGcmService;
@@ -140,6 +144,17 @@ public class AppointmentService {
         );
 
         return Pagination.fromPage(page, pageParams, a -> appointmentMapper.toResponse(a, false));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> listForDoctorSession(Long sessionId, UserPrincipal principal) {
+        ChannelSession session = channelSessionRepository.findByIdWithDetails(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
+        assertDoctorOwns(session, principal);
+
+        return appointmentRepository.findBySessionIdWithDetailsOrdered(sessionId).stream()
+                .map(a -> appointmentMapper.toResponse(a, true))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -356,6 +371,14 @@ public class AppointmentService {
             return new ConflictException("Appointment number conflict; please retry");
         }
         return new ConflictException("Appointment conflicts with an existing record");
+    }
+
+    private void assertDoctorOwns(ChannelSession session, UserPrincipal principal) {
+        Doctor caller = doctorRepository.findByUserId(principal.getId())
+                .orElseThrow(() -> new AccessDeniedException("Insufficient permissions"));
+        if (!caller.getId().equals(session.getDoctor().getId())) {
+            throw new AccessDeniedException("Insufficient permissions");
+        }
     }
 
     private boolean isOwner(Appointment appointment, UserPrincipal principal) {

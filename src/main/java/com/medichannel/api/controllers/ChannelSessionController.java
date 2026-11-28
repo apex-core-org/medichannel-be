@@ -7,8 +7,10 @@ import com.medichannel.api.dto.request.channelsession.DelayChannelSessionRequest
 import com.medichannel.api.dto.request.channelsession.UpdateChannelSessionRequest;
 import com.medichannel.api.dto.response.ApiResponse;
 import com.medichannel.api.dto.response.PageResponse;
+import com.medichannel.api.dto.response.appointment.AppointmentResponse;
 import com.medichannel.api.dto.response.channelsession.ChannelSessionResponse;
 import com.medichannel.api.security.UserPrincipal;
+import com.medichannel.api.services.AppointmentService;
 import com.medichannel.api.services.ChannelSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/sessions")
@@ -35,6 +38,7 @@ import java.time.LocalDate;
 public class ChannelSessionController {
 
     private final ChannelSessionService channelSessionService;
+    private final AppointmentService appointmentService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<ChannelSessionResponse>>> list(
@@ -54,9 +58,39 @@ public class ChannelSessionController {
         return ResponseEntity.ok(ApiResponse.ok("OK", data));
     }
 
+    @GetMapping("/mine")
+    @PreAuthorize("hasAuthority('QUEUE_READ')")
+    public ResponseEntity<ApiResponse<PageResponse<ChannelSessionResponse>>> listMine(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String sessionType,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) Integer offset
+    ) {
+        PageResponse<ChannelSessionResponse> data = channelSessionService.listMine(
+                principal, date, fromDate, toDate, sessionType, status, limit, offset
+        );
+        return ResponseEntity.ok(ApiResponse.ok("OK", data));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> getById(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok("OK", channelSessionService.getById(id)));
+    }
+
+    @GetMapping("/{id}/appointments")
+    @PreAuthorize("hasAuthority('QUEUE_READ')")
+    public ResponseEntity<ApiResponse<List<AppointmentResponse>>> listAppointments(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "OK",
+                appointmentService.listForDoctorSession(id, principal)
+        ));
     }
 
     @PostMapping
@@ -80,7 +114,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping("/{id}/delay")
-    @PreAuthorize("hasAuthority('SESSION_UPDATE')")
+    @PreAuthorize("hasAnyAuthority('SESSION_UPDATE', 'QUEUE_WRITE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> delay(
             @PathVariable Long id,
             @Valid @RequestBody DelayChannelSessionRequest request,
