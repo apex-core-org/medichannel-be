@@ -32,7 +32,10 @@ public interface ChannelSessionRepository extends JpaRepository<ChannelSession, 
               AND (:sessionType IS NULL OR s.sessionType = :sessionType)
               AND (:doctorId IS NULL OR d.id = :doctorId)
               AND (:specialisationId IS NULL OR sp.id = :specialisationId)
-              AND (:status IS NULL OR s.status = :status)
+              AND (
+                    (:bookableOnly = true AND s.status IN ('SCHEDULED', 'OPEN'))
+                 OR (:bookableOnly = false AND (:status IS NULL OR s.status = :status))
+              )
             """)
     Page<ChannelSession> search(
             @Param("date") LocalDate date,
@@ -42,6 +45,7 @@ public interface ChannelSessionRepository extends JpaRepository<ChannelSession, 
             @Param("doctorId") Long doctorId,
             @Param("specialisationId") Long specialisationId,
             @Param("status") String status,
+            @Param("bookableOnly") boolean bookableOnly,
             Pageable pageable
     );
 
