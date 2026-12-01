@@ -5,6 +5,7 @@ import com.medichannel.api.dto.request.doctor.UpdateDoctorActiveRequest;
 import com.medichannel.api.dto.request.doctor.UpdateDoctorRequest;
 import com.medichannel.api.dto.response.ApiResponse;
 import com.medichannel.api.dto.response.doctor.DoctorResponse;
+import com.medichannel.api.dto.response.doctor.PublicDoctorResponse;
 import com.medichannel.api.services.DoctorService;
 
 import jakarta.validation.Valid;
@@ -42,6 +43,14 @@ public class DoctorController {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created("Doctor profile created successfully", data));
+    }
+
+    @GetMapping("/public")
+    public ResponseEntity<ApiResponse<List<PublicDoctorResponse>>> listPublic() {
+        List<PublicDoctorResponse> data = doctorService.listPublicActive();
+        return ResponseEntity.ok(
+                ApiResponse.ok("Doctors retrieved successfully", data)
+        );
     }
 
     @GetMapping

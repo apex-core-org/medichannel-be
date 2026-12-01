@@ -5,6 +5,11 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   jackson:
     time-zone: Asia/Colombo
+  cache:
+    type: caffeine
+    cache-names: publicDoctors, publicSpecialisations
+    caffeine:
+      spec: maximumSize=200,expireAfterWrite=5m
   jpa:
     open-in-view: false
     hibernate:
@@ -19,6 +24,10 @@ spring:
 
 server:
   port: ${SERVER_PORT:8095}
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
+    min-response-size: 1024
 
 medichannel:
   cors:

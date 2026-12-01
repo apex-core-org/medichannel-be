@@ -4,6 +4,7 @@ import com.medichannel.api.dto.request.doctor.CreateDoctorRequest;
 import com.medichannel.api.dto.request.doctor.UpdateDoctorActiveRequest;
 import com.medichannel.api.dto.request.doctor.UpdateDoctorRequest;
 import com.medichannel.api.dto.response.doctor.DoctorResponse;
+import com.medichannel.api.dto.response.doctor.PublicDoctorResponse;
 import com.medichannel.api.entities.Doctor;
 import com.medichannel.api.entities.Specialisation;
 import com.medichannel.api.entities.User;
@@ -17,6 +18,8 @@ import com.medichannel.api.security.crypto.AesGcmService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,7 @@ public class DoctorService {
     private final SpecialisationRepository specialisationRepository;
     private final AesGcmService aesGcmService;
 
+    @CacheEvict(value = "publicDoctors", allEntries = true)
     public DoctorResponse createDoctor(CreateDoctorRequest request) {
 
         User user = userRepository.findByIdWithRolesAndPermissions(request.userId())
@@ -91,12 +95,22 @@ public class DoctorService {
                 .toList();
     }
 
+    @Cacheable("publicDoctors")
+    @Transactional(readOnly = true)
+    public List<PublicDoctorResponse> listPublicActive() {
+        return doctorRepository.findFiltered(true, null, false, "")
+                .stream()
+                .map(this::mapToPublicResponse)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public DoctorResponse getDoctorById(Long id) {
 
         return mapToResponse(findDoctorById(id));
     }
 
+    @CacheEvict(value = "publicDoctors", allEntries = true)
     public DoctorResponse updateDoctor(Long id, UpdateDoctorRequest request) {
 
         Doctor doctor = findDoctorById(id);
@@ -125,6 +139,7 @@ public class DoctorService {
         return mapToResponse(updated);
     }
 
+    @CacheEvict(value = "publicDoctors", allEntries = true)
     public void deleteDoctor(Long id) {
 
         Doctor doctor = findDoctorById(id);
@@ -138,6 +153,7 @@ public class DoctorService {
         doctorRepository.save(doctor);
     }
 
+    @CacheEvict(value = "publicDoctors", allEntries = true)
     public DoctorResponse updateActive(Long id, UpdateDoctorActiveRequest request) {
 
         Doctor doctor = findDoctorById(id);
@@ -211,6 +227,21 @@ public class DoctorService {
                 doctor.getConsultationFee(),
                 doctor.getBio(),
                 doctor.isActive()
+        );
+    }
+
+    private PublicDoctorResponse mapToPublicResponse(Doctor doctor) {
+        Specialisation specialisation = doctor.getSpecialisation();
+
+        return new PublicDoctorResponse(
+                doctor.getId(),
+                doctor.getDisplayName(),
+                specialisation.getId(),
+                specialisation.getName(),
+                doctor.getQualifications(),
+                doctor.getConsultationFee(),
+                doctor.getBio(),
+                doctor.getSlmcRegNumber()
         );
     }
 
