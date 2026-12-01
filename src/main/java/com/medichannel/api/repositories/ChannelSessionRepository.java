@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface ChannelSessionRepository extends JpaRepository<ChannelSession, Long> {
@@ -51,4 +52,12 @@ public interface ChannelSessionRepository extends JpaRepository<ChannelSession, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM ChannelSession s WHERE s.id = :id")
     Optional<ChannelSession> findByIdForUpdate(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"doctor", "doctor.specialisation", "room"})
+    @Query("""
+            SELECT s FROM ChannelSession s
+            WHERE s.sessionDate = :date
+            ORDER BY s.startTime ASC
+            """)
+    List<ChannelSession> findBySessionDateOrdered(@Param("date") LocalDate date);
 }

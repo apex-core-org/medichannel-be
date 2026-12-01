@@ -59,7 +59,7 @@ public class ChannelSessionController {
     }
 
     @GetMapping("/mine")
-    @PreAuthorize("hasAuthority('QUEUE_READ')")
+    @PreAuthorize("hasAuthority('QUEUE_WRITE')")
     public ResponseEntity<ApiResponse<PageResponse<ChannelSessionResponse>>> listMine(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
