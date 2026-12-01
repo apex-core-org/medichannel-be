@@ -26,6 +26,8 @@ import com.medichannel.api.repositories.DoctorRepository;
 import com.medichannel.api.repositories.RoomRepository;
 import com.medichannel.api.repositories.UserRepository;
 import com.medichannel.api.security.UserPrincipal;
+import com.medichannel.api.websocket.RealtimePusher;
+import com.medichannel.api.websocket.dto.QueueUpdatePayload;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -52,6 +54,7 @@ public class ChannelSessionService {
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
+    private final RealtimePusher realtimePusher;
     private final ChannelSessionMapper channelSessionMapper;
 
     @Transactional(readOnly = true)
@@ -267,17 +270,20 @@ public class ChannelSessionService {
         ChannelSession session = channelSessionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
-        if (SessionStatus.CANCELLED.name().equals(session.getStatus())) {
+        String status = session.getStatus();
+        if (SessionStatus.CANCELLED.name().equals(status)) {
             throw new BadRequestException("Session is already cancelled");
         }
-        if (SessionStatus.COMPLETED.name().equals(session.getStatus())) {
-            throw new BadRequestException("Cannot cancel a completed session");
+        if (!SessionStatus.SCHEDULED.name().equals(status)
+                && !SessionStatus.OPEN.name().equals(status)) {
+            throw new BadRequestException("Only SCHEDULED or OPEN sessions can be cancelled");
         }
 
         User actor = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        String cancelReason = request.getReason().trim();
         session.setStatus(SessionStatus.CANCELLED.name());
-        session.setCancelReason(request.getReason().trim());
+        session.setCancelReason(cancelReason);
         channelSessionRepository.save(session);
 
         // Capture active bookings before bulk cancel so we can notify them.
@@ -288,14 +294,32 @@ public class ChannelSessionService {
                         && !AppointmentStatus.NO_SHOW.name().equals(appointment.getStatus()))
                 .toList();
 
+        // Resolve doctor before cancelActiveBySessionId — that @Modifying query
+        // clears the persistence context and would leave session.doctor uninitialized.
+        Doctor doctor = doctorRepository.findByIdWithDetails(session.getDoctor().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        String doctorName = doctor.getDisplayName() != null ? doctor.getDisplayName() : "your doctor";
+        Long doctorUserId = doctor.getUser() != null ? doctor.getUser().getId() : null;
+
         appointmentRepository.cancelActiveBySessionId(
                 session.getId(),
                 OffsetDateTime.now(),
                 actor,
-                "Session cancelled: " + session.getCancelReason()
+                "Session cancelled: " + cancelReason
         );
 
-        String doctorName = doctorDisplayName(session);
+        if (doctorUserId != null) {
+            notificationService.notifyUser(
+                    doctorUserId,
+                    "SESSION_CANCELLED",
+                    "Session cancelled",
+                    "Your session on " + session.getSessionDate()
+                            + " was cancelled. Reason: " + cancelReason,
+                    session.getId(),
+                    null
+            );
+        }
+
         for (Appointment appointment : toNotify) {
             if (appointment.getPatient() == null || appointment.getPatient().getUser() == null) {
                 continue;
@@ -304,7 +328,7 @@ public class ChannelSessionService {
                     appointment.getPatient().getUser().getId(),
                     "SESSION_CANCELLED",
                     "Session cancelled",
-                    "Your session with " + doctorName + " was cancelled: " + session.getCancelReason(),
+                    "Your session with " + doctorName + " was cancelled. Reason: " + cancelReason,
                     session.getId(),
                     appointment.getId()
             );
@@ -312,6 +336,8 @@ public class ChannelSessionService {
 
         ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
+
+        broadcastQueue(details);
 
         auditLogService.record(
                 principal,
@@ -450,6 +476,19 @@ public class ChannelSessionService {
                     appointment.getId()
             );
         }
+    }
+
+    private void broadcastQueue(ChannelSession session) {
+        short numbersLeft = (short) Math.max(0, session.getMaxPatients() - session.getLastNumberIssued());
+        realtimePusher.broadcastQueueUpdate(QueueUpdatePayload.builder()
+                .sessionId(session.getId())
+                .nowServingNumber((int) session.getNowServingNumber())
+                .status(session.getStatus())
+                .delayMinutes((int) session.getDelayMinutes())
+                .lastNumberIssued((int) session.getLastNumberIssued())
+                .numbersLeft((int) numbersLeft)
+                .updatedAt(OffsetDateTime.now())
+                .build());
     }
 
     private static String doctorDisplayName(ChannelSession session) {

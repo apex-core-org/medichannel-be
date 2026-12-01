@@ -200,6 +200,29 @@ public class DemoDataSeeder implements ApplicationRunner {
         Specialisation cardiology = specialisationRepository.findByNameIgnoreCase("Cardiology")
                 .orElse(generalMedicine);
 
+        // Backfill profiles for DOCTOR accounts created without a doctors row.
+        for (User existing : userRepository.findAllByRoleName("DOCTOR")) {
+            if (!doctorRepository.existsByUserId(existing.getId())) {
+                String slmc = "SLMC-BACKFILL-" + existing.getId();
+                if (doctorRepository.existsBySlmcRegNumber(slmc)) {
+                    slmc = "SLMC-BACKFILL-" + existing.getId() + "-" + System.currentTimeMillis();
+                }
+                doctorRepository.save(Doctor.builder()
+                        .user(existing)
+                        .specialisation(generalMedicine)
+                        .displayName(existing.getFullNameEnc() != null
+                                ? aesGcmService.decrypt(existing.getFullNameEnc())
+                                : "Doctor " + existing.getId())
+                        .slmcRegNumber(slmc)
+                        .qualifications("MBBS")
+                        .consultationFee(new BigDecimal("2500.00"))
+                        .bio("Backfilled doctor profile")
+                        .active(true)
+                        .build());
+                log.info("Backfilled doctors profile for userId={}", existing.getId());
+            }
+        }
+
         seedDoctor(
                 "doctor@medichannel.local",
                 "Dr. Nimal Silva",

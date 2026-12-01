@@ -57,7 +57,7 @@ public class FeedbackController {
     }
 
     @GetMapping("/received")
-    @PreAuthorize("hasAuthority('CONSULTATION_READ') or hasAuthority('CONTENT_READ')")
+    @PreAuthorize("hasAuthority('CONSULTATION_WRITE')")
     public ResponseEntity<ApiResponse<List<FeedbackResponse>>> listReceived(
             @AuthenticationPrincipal UserPrincipal principal
     ) {
