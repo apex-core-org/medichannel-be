@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/notices/public").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/feedback/public").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/specialisations/public").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/doctors/public").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
