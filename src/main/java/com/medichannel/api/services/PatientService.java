@@ -19,7 +19,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,16 +27,12 @@ import java.util.UUID;
 @Transactional
 public class PatientService {
 
-    private static final String TEMP_PASSWORD_CHARS =
-            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final HmacService hmacService;
     private final AesGcmService aesGcmService;
     private final PasswordEncoder passwordEncoder;
-    private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional(readOnly = true)
     public PatientLookupResponse lookup(String nic, String phone) {
@@ -86,14 +81,15 @@ public class PatientService {
         Role customerRole = roleRepository.findByNameWithPermissions("CUSTOMER")
                 .orElseThrow(() -> new IllegalStateException("CUSTOMER role is not seeded"));
 
-        String temporaryPassword = generateTemporaryPassword();
+        // Walk-in patients log in with phone number as both identifier and password.
+        String initialPassword = phone;
         User user = User.builder()
                 .emailEnc(aesGcmService.encrypt(email))
                 .emailHash(emailHash)
-                .passwordHash(passwordEncoder.encode(temporaryPassword))
+                .passwordHash(passwordEncoder.encode(initialPassword))
                 .fullNameEnc(aesGcmService.encrypt(request.fullName().trim()))
                 .active(true)
-                .mustChangePassword(true)
+                .mustChangePassword(false)
                 .roles(Set.of(customerRole))
                 .build();
         userRepository.save(user);
@@ -114,8 +110,8 @@ public class PatientService {
                 patient.getId(),
                 request.fullName().trim(),
                 email,
-                temporaryPassword,
-                true
+                initialPassword,
+                false
         );
     }
 
@@ -126,17 +122,5 @@ public class PatientService {
         String slug = nic.toLowerCase().replaceAll("[^a-z0-9]", "");
         return "walkin." + slug + "." + UUID.randomUUID().toString().substring(0, 8)
                 + "@walkin.medichannel.local";
-    }
-
-    private String generateTemporaryPassword() {
-        StringBuilder sb = new StringBuilder(12);
-        for (int i = 0; i < 12; i++) {
-            int idx = secureRandom.nextInt(TEMP_PASSWORD_CHARS.length());
-            sb.append(TEMP_PASSWORD_CHARS.charAt(idx));
-        }
-        sb.setCharAt(0, 'A');
-        sb.setCharAt(1, 'a');
-        sb.setCharAt(2, '1');
-        return sb.toString();
     }
 }
