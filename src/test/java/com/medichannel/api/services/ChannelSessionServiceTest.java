@@ -42,6 +42,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
@@ -224,22 +225,57 @@ class ChannelSessionServiceTest {
                 .build();
 
         when(channelSessionRepository.search(
-                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)
+                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(false), any(Pageable.class)
         )).thenReturn(new PageImpl<>(List.of(session)));
         when(channelSessionMapper.toResponse(session)).thenReturn(mapped);
 
         PageResponse<ChannelSessionResponse> page = channelSessionService.list(
-                null, null, null, null, null, null, null, 999, 0
+                null, null, null, null, null, null, null, null, 999, 0
         );
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         verify(channelSessionRepository).search(
-                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), pageableCaptor.capture()
+                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(false), pageableCaptor.capture()
         );
         assertEquals(50, pageableCaptor.getValue().getPageSize());
         assertEquals(50, page.getLimit());
         assertEquals(1, page.getItems().size());
         assertEquals(20, page.getItems().getFirst().getNumbersLeft());
+    }
+
+    @Test
+    void list_bookableOnly_defaultsFromDateToTodayAndIgnoresStatus() {
+        ChannelSession session = scheduledSession();
+        ChannelSessionResponse mapped = ChannelSessionResponse.builder()
+                .id(1L)
+                .build();
+
+        when(channelSessionRepository.search(
+                isNull(), eq(LocalDate.now()), isNull(), isNull(), isNull(), isNull(), isNull(), eq(true), any(Pageable.class)
+        )).thenReturn(new PageImpl<>(List.of(session)));
+        when(channelSessionMapper.toResponse(session)).thenReturn(mapped);
+
+        PageResponse<ChannelSessionResponse> page = channelSessionService.list(
+                null, null, null, null, null, null, "CANCELLED", true, 20, 0
+        );
+
+        assertEquals(1, page.getItems().size());
+        verify(channelSessionRepository).search(
+                isNull(), eq(LocalDate.now()), isNull(), isNull(), isNull(), isNull(), isNull(), eq(true), any(Pageable.class)
+        );
+    }
+
+    @Test
+    void list_bookableOnly_pastDateReturnsEmptyWithoutQuery() {
+        PageResponse<ChannelSessionResponse> page = channelSessionService.list(
+                LocalDate.now().minusDays(1), null, null, null, null, null, null, true, 20, 0
+        );
+
+        assertEquals(0, page.getItems().size());
+        assertEquals(0, page.getTotal());
+        verify(channelSessionRepository, never()).search(
+                any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any(Pageable.class)
+        );
     }
 
     @Test
@@ -261,7 +297,7 @@ class ChannelSessionServiceTest {
 
         when(doctorRepository.findByUserId(20L)).thenReturn(Optional.of(doctor));
         when(channelSessionRepository.search(
-                isNull(), isNull(), isNull(), isNull(), eq(5L), isNull(), isNull(), any(Pageable.class)
+                isNull(), isNull(), isNull(), isNull(), eq(5L), isNull(), isNull(), eq(false), any(Pageable.class)
         )).thenReturn(new PageImpl<>(List.of(session)));
         when(channelSessionMapper.toResponse(session)).thenReturn(mapped);
 
@@ -272,7 +308,7 @@ class ChannelSessionServiceTest {
         assertEquals(1, page.getItems().size());
         assertEquals(5L, page.getItems().getFirst().getDoctorId());
         verify(channelSessionRepository).search(
-                isNull(), isNull(), isNull(), isNull(), eq(5L), isNull(), isNull(), any(Pageable.class)
+                isNull(), isNull(), isNull(), isNull(), eq(5L), isNull(), isNull(), eq(false), any(Pageable.class)
         );
     }
 

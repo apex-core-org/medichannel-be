@@ -66,27 +66,44 @@ public class ChannelSessionService {
             Long doctorId,
             Long specialisationId,
             String status,
+            Boolean bookableOnly,
             Integer limit,
             Integer offset
     ) {
         Pagination.Params pageParams = Pagination.resolve(limit, offset);
+        boolean bookable = Boolean.TRUE.equals(bookableOnly);
+        LocalDate today = LocalDate.now();
+        LocalDate effectiveDate = date;
         LocalDate effectiveFrom = date != null ? null : fromDate;
         LocalDate effectiveTo = date != null ? null : toDate;
+        if (bookable) {
+            if (effectiveDate != null && effectiveDate.isBefore(today)) {
+                return Pagination.of(List.of(), pageParams, 0);
+            }
+            if (effectiveDate == null) {
+                if (effectiveFrom == null || effectiveFrom.isBefore(today)) {
+                    effectiveFrom = today;
+                }
+            }
+        }
         String normalisedType = EnumNormalizer.optionalName(sessionType, SessionType.class, "sessionType");
-        String normalisedStatus = EnumNormalizer.optionalName(status, SessionStatus.class, "status");
+        String normalisedStatus = bookable
+                ? null
+                : EnumNormalizer.optionalName(status, SessionStatus.class, "status");
 
         if (effectiveFrom != null && effectiveTo != null && effectiveFrom.isAfter(effectiveTo)) {
             throw new BadRequestException("fromDate must be on or before toDate");
         }
 
         Page<ChannelSession> page = channelSessionRepository.search(
-                date,
+                effectiveDate,
                 effectiveFrom,
                 effectiveTo,
                 normalisedType,
                 doctorId,
                 specialisationId,
                 normalisedStatus,
+                bookable,
                 Pagination.toPageable(
                         pageParams,
                         Sort.by(Sort.Order.asc("sessionDate"), Sort.Order.asc("startTime"))
@@ -109,7 +126,7 @@ public class ChannelSessionService {
     ) {
         Doctor doctor = doctorRepository.findByUserId(principal.getId())
                 .orElseThrow(() -> new AccessDeniedException("Insufficient permissions"));
-        return list(date, fromDate, toDate, sessionType, doctor.getId(), null, status, limit, offset);
+        return list(date, fromDate, toDate, sessionType, doctor.getId(), null, status, false, limit, offset);
     }
 
     @Transactional(readOnly = true)
