@@ -49,17 +49,18 @@ public class ChannelSessionController {
             @RequestParam(required = false) Long doctorId,
             @RequestParam(required = false) Long specialisationId,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) Boolean bookableOnly,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) Integer offset
     ) {
         PageResponse<ChannelSessionResponse> data = channelSessionService.list(
-                date, fromDate, toDate, sessionType, doctorId, specialisationId, status, limit, offset
+                date, fromDate, toDate, sessionType, doctorId, specialisationId, status, bookableOnly, limit, offset
         );
         return ResponseEntity.ok(ApiResponse.ok("OK", data));
     }
 
     @GetMapping("/mine")
-    @PreAuthorize("hasAuthority('QUEUE_READ')")
+    @PreAuthorize("hasAuthority('QUEUE_WRITE')")
     public ResponseEntity<ApiResponse<PageResponse<ChannelSessionResponse>>> listMine(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,

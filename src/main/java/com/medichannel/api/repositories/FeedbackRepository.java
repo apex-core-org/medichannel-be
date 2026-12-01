@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,4 +69,24 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
     })
     @Query("SELECT f FROM Feedback f WHERE f.id = :id")
     Optional<Feedback> findByIdWithDetails(@Param("id") Long id);
+
+    @Query(value = """
+            SELECT d.id,
+                   d.display_name,
+                   AVG(f.rating)::numeric AS avg_rating,
+                   COUNT(f.id) AS rating_count
+            FROM feedback f
+            JOIN doctors d ON d.id = f.doctor_id
+            JOIN appointments a ON a.id = f.appointment_id
+            JOIN sessions s ON s.id = a.session_id
+            WHERE f.status = 'APPROVED'
+              AND s.session_date >= :from
+              AND s.session_date <= :to
+            GROUP BY d.id, d.display_name
+            ORDER BY avg_rating DESC NULLS LAST, rating_count DESC
+            """, nativeQuery = true)
+    List<Object[]> averageRatingsByDoctor(
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to
+    );
 }

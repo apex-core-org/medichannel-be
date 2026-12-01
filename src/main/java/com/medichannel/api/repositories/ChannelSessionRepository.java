@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface ChannelSessionRepository extends JpaRepository<ChannelSession, Long> {
@@ -31,7 +32,10 @@ public interface ChannelSessionRepository extends JpaRepository<ChannelSession, 
               AND (:sessionType IS NULL OR s.sessionType = :sessionType)
               AND (:doctorId IS NULL OR d.id = :doctorId)
               AND (:specialisationId IS NULL OR sp.id = :specialisationId)
-              AND (:status IS NULL OR s.status = :status)
+              AND (
+                    (:bookableOnly = true AND s.status IN ('SCHEDULED', 'OPEN'))
+                 OR (:bookableOnly = false AND (:status IS NULL OR s.status = :status))
+              )
             """)
     Page<ChannelSession> search(
             @Param("date") LocalDate date,
@@ -41,6 +45,7 @@ public interface ChannelSessionRepository extends JpaRepository<ChannelSession, 
             @Param("doctorId") Long doctorId,
             @Param("specialisationId") Long specialisationId,
             @Param("status") String status,
+            @Param("bookableOnly") boolean bookableOnly,
             Pageable pageable
     );
 
@@ -51,4 +56,12 @@ public interface ChannelSessionRepository extends JpaRepository<ChannelSession, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM ChannelSession s WHERE s.id = :id")
     Optional<ChannelSession> findByIdForUpdate(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"doctor", "doctor.specialisation", "room"})
+    @Query("""
+            SELECT s FROM ChannelSession s
+            WHERE s.sessionDate = :date
+            ORDER BY s.startTime ASC
+            """)
+    List<ChannelSession> findBySessionDateOrdered(@Param("date") LocalDate date);
 }

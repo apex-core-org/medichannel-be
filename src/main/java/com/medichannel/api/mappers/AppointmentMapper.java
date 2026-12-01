@@ -73,6 +73,7 @@ public class AppointmentMapper {
                 .sessionType(session.getSessionType())
                 .sessionStatus(session.getStatus())
                 .sessionDelayMinutes(session.getDelayMinutes())
+                .minutesPerPatient(session.getMinutesPerPatient())
                 .nowServingNumber(session.getNowServingNumber())
                 .roomId(room != null ? room.getId() : null)
                 .roomCode(room != null ? room.getRoomCode() : null)

@@ -34,6 +34,7 @@ public class AppointmentResponse {
     private String sessionType;
     private String sessionStatus;
     private short sessionDelayMinutes;
+    private short minutesPerPatient;
     private short nowServingNumber;
     private Long roomId;
     private String roomCode;
