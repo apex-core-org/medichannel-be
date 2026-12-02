@@ -11,6 +11,8 @@ import com.medichannel.api.repositories.SpecialisationRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ public class SpecialisationService {
 
     private final SpecialisationRepository specialisationRepository;
 
+    @CacheEvict(value = {"publicSpecialisations", "publicDoctors"}, allEntries = true)
     public SpecialisationResponse createSpecialisation(CreateSpecialisationRequest request) {
 
         String name = request.name().trim();
@@ -54,6 +57,7 @@ public class SpecialisationService {
                 .toList();
     }
 
+    @Cacheable("publicSpecialisations")
     @Transactional(readOnly = true)
     public List<SpecialisationResponse> listPublicActive() {
         return specialisationRepository.findFiltered(true, false, "")
@@ -68,6 +72,7 @@ public class SpecialisationService {
         return mapToResponse(findSpecialisationById(id));
     }
 
+    @CacheEvict(value = {"publicSpecialisations", "publicDoctors"}, allEntries = true)
     public SpecialisationResponse updateSpecialisation(Long id, UpdateSpecialisationRequest request) {
 
         Specialisation specialisation = findSpecialisationById(id);
@@ -88,6 +93,7 @@ public class SpecialisationService {
         return mapToResponse(updated);
     }
 
+    @CacheEvict(value = {"publicSpecialisations", "publicDoctors"}, allEntries = true)
     public void deleteSpecialisation(Long id) {
 
         Specialisation specialisation = findSpecialisationById(id);
@@ -101,6 +107,7 @@ public class SpecialisationService {
         specialisationRepository.save(specialisation);
     }
 
+    @CacheEvict(value = {"publicSpecialisations", "publicDoctors"}, allEntries = true)
     public SpecialisationResponse updateActive(Long id, UpdateSpecialisationActiveRequest request) {
 
         Specialisation specialisation = findSpecialisationById(id);
