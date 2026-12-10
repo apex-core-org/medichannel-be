@@ -5,9 +5,29 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    long countByActiveTrue();
+
+    long countByActiveFalse();
+
+    long countByMustChangePasswordTrue();
+
+    @Query("SELECT COUNT(u) FROM User u WHERE u.lockedUntil IS NOT NULL AND u.lockedUntil > :now")
+    long countCurrentlyLocked(@Param("now") OffsetDateTime now);
+
+    @Query("""
+            SELECT r.name, COUNT(DISTINCT u.id)
+            FROM User u
+            JOIN u.roles r
+            GROUP BY r.name
+            """)
+    List<Object[]> countGroupedByRole();
 
     Optional<User> findByEmailHash(String emailHash);
 
@@ -41,5 +61,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
             JOIN FETCH u.roles r
             WHERE r.name = :roleName
             """)
-    java.util.List<User> findAllByRoleName(@Param("roleName") String roleName);
+    List<User> findAllByRoleName(@Param("roleName") String roleName);
+
+    @Query("""
+            SELECT DISTINCT u FROM User u
+            JOIN FETCH u.roles r
+            WHERE (:roleNamesEmpty = true OR r.name IN :roleNames)
+              AND (:#{#active == null} = true OR u.active = :active)
+              AND (:#{#emailHash == null} = true OR u.emailHash = :emailHash)
+            ORDER BY u.id
+            """)
+    List<User> findForAccessList(
+            @Param("roleNames") Collection<String> roleNames,
+            @Param("roleNamesEmpty") boolean roleNamesEmpty,
+            @Param("active") Boolean active,
+            @Param("emailHash") String emailHash
+    );
 }

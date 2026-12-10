@@ -51,6 +51,9 @@ public class Patient {
     @Column(name = "phone_enc", nullable = false, columnDefinition = "TEXT")
     private String phoneEnc;
 
+    @Column(name = "phone_hash", length = 64, unique = true)
+    private String phoneHash;
+
     @Column(name = "address_enc", nullable = false, columnDefinition = "TEXT")
     private String addressEnc;
 
