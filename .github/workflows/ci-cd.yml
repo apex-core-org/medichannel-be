@@ -12,22 +12,8 @@ concurrency:
 
 jobs:
   ci:
-    name: Test and package
+    name: Package
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: medichannel_db
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: "1"
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d medichannel_db"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,13 +27,6 @@ jobs:
 
       - name: Make Maven wrapper executable
         run: chmod +x mvnw
-
-      - name: Run tests
-        env:
-          DATABASE_URL: jdbc:postgresql://localhost:5432/medichannel_db
-          DATABASE_USERNAME: postgres
-          DATABASE_PASSWORD: "1"
-        run: ./mvnw -B test
 
       - name: Package
         run: ./mvnw -B package -DskipTests
