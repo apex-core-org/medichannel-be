@@ -20,6 +20,11 @@ target/
 *.ipr
 
 .env
+.env.*
+!.env.example
+*.pem
+ssh_details.txt
+cred.txt
 
 ### NetBeans ###
 /nbproject/private/
