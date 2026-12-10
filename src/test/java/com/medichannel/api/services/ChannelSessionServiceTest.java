@@ -165,6 +165,8 @@ class ChannelSessionServiceTest {
         when(channelSessionRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(session));
         when(userRepository.findById(10L)).thenReturn(Optional.of(managerUser));
         when(channelSessionRepository.save(session)).thenReturn(session);
+        when(appointmentRepository.findBySessionIdWithDetailsOrdered(1L)).thenReturn(List.of());
+        when(doctorRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(doctor));
         when(channelSessionRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(session));
         when(appointmentRepository.cancelActiveBySessionId(eq(1L), any(), eq(managerUser), any()))
                 .thenReturn(2);
