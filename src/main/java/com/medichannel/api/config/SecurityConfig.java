@@ -42,11 +42,14 @@ public class SecurityConfig {
                                 "/api/health",
                                 "/api/auth/register",
                                 "/api/auth/login",
-                                "/api/auth/logout",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html"
+                                "/api/auth/logout"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/ws", "/ws/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/sessions", "/api/sessions/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/notices/public").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/feedback/public").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/specialisations/public").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/doctors/public").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

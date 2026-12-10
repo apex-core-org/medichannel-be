@@ -15,6 +15,7 @@ public class CreateStaffResponse {
 
     private Long userId;
     private Long adminId;
+    private Long managerId;
     private String email;
     private String fullName;
     private String role;
