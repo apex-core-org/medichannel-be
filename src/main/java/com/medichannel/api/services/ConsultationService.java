@@ -26,9 +26,11 @@ import com.medichannel.api.repositories.UserRepository;
 import com.medichannel.api.security.UserPrincipal;
 import com.medichannel.api.security.crypto.AesGcmService;
 import com.medichannel.api.websocket.RealtimePusher;
+import com.medichannel.api.websocket.WsMessageType;
 import com.medichannel.api.websocket.dto.AppointmentUpdatePayload;
 import com.medichannel.api.websocket.dto.MessagePayload;
 import com.medichannel.api.websocket.dto.QueueUpdatePayload;
+import com.medichannel.api.websocket.dto.TypingPayload;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -311,6 +313,33 @@ public class ConsultationService {
                     .build());
         }
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public void setTyping(Long consultationId, boolean typing, UserPrincipal principal) {
+        Consultation consultation = consultationRepository.findByIdWithDetails(consultationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Consultation not found"));
+        assertCanView(consultation, principal);
+        if (!"ACTIVE".equals(consultation.getStatus())) {
+            throw new BadRequestException("Cannot chat on an ended consultation");
+        }
+        if (!"ONLINE".equals(consultation.getAppointment().getSession().getSessionType())) {
+            throw new BadRequestException("Chat is only available for ONLINE sessions");
+        }
+
+        Long recipientUserId = resolveOtherPartyUserId(consultation, principal.getId());
+        if (recipientUserId == null) {
+            return;
+        }
+        realtimePusher.sendToUser(
+                recipientUserId,
+                WsMessageType.TYPING,
+                TypingPayload.builder()
+                        .consultationId(consultationId)
+                        .senderUserId(principal.getId())
+                        .typing(typing)
+                        .build()
+        );
     }
 
     private void notifyThreeAway(ChannelSession session) {
