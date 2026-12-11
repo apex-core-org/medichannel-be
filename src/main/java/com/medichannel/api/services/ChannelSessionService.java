@@ -381,6 +381,7 @@ public class ChannelSessionService {
 
         ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
+        broadcastQueue(details);
         return channelSessionMapper.toResponse(details);
     }
 
@@ -411,6 +412,7 @@ public class ChannelSessionService {
 
         ChannelSession details = channelSessionRepository.findByIdWithDetails(session.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
+        broadcastQueue(details);
         return channelSessionMapper.toResponse(details);
     }
 

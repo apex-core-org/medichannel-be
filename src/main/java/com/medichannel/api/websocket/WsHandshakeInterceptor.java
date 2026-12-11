@@ -31,7 +31,9 @@ public class WsHandshakeInterceptor implements HandshakeInterceptor {
         }
         String token = servletRequest.getServletRequest().getParameter("token");
         if (token == null || token.isBlank()) {
-            return false;
+            // Guest / public session page: broadcast-only (QUEUE_UPDATE), no user pushes.
+            attributes.put(WsSessionRegistry.ATTR_ROLE, "GUEST");
+            return true;
         }
         try {
             UserPrincipal principal = jwtService.parseWsToken(token.trim());
