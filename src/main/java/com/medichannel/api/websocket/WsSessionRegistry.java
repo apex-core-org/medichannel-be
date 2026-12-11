@@ -25,6 +25,11 @@ public class WsSessionRegistry {
         allSessions.add(session);
     }
 
+    /** Guest sockets receive broadcasts only; they are not keyed by userId. */
+    public void registerGuest(WebSocketSession session) {
+        allSessions.add(session);
+    }
+
     public void unregister(WebSocketSession session) {
         allSessions.remove(session);
         Object userIdAttr = session.getAttributes().get(ATTR_USER_ID);

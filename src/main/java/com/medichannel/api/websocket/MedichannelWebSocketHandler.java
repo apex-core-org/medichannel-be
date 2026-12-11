@@ -35,11 +35,11 @@ public class MedichannelWebSocketHandler extends TextWebSocketHandler {
         Long userId = (Long) session.getAttributes().get(WsSessionRegistry.ATTR_USER_ID);
         String role = (String) session.getAttributes().get(WsSessionRegistry.ATTR_ROLE);
         if (userId == null) {
-            try {
-                session.close(CloseStatus.NOT_ACCEPTABLE.withReason("Unauthenticated"));
-            } catch (Exception ignored) {
-                // ignore
-            }
+            registry.registerGuest(session);
+            pusher.sendToSession(session, WsMessageType.CONNECTED, Map.of(
+                    "role", role == null || role.isBlank() ? "GUEST" : role
+            ));
+            log.debug("WS connected guest sessionId={}", session.getId());
             return;
         }
         registry.register(userId, session);
