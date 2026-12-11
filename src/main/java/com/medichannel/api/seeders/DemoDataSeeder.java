@@ -189,6 +189,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 .dobEnc(aesGcmService.encrypt(dob))
                 .gender(gender)
                 .phoneEnc(aesGcmService.encrypt(phone))
+                .phoneHash(hmacService.hashPhone(phone))
                 .addressEnc(aesGcmService.encrypt(address))
                 .build());
         log.info("Seeded CUSTOMER/patient {}", email);
