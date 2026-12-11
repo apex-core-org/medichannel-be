@@ -29,6 +29,8 @@ import com.medichannel.api.repositories.PatientRepository;
 import com.medichannel.api.repositories.UserRepository;
 import com.medichannel.api.security.UserPrincipal;
 import com.medichannel.api.security.crypto.AesGcmService;
+import com.medichannel.api.websocket.RealtimePusher;
+import com.medichannel.api.websocket.dto.QueueUpdatePayload;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -57,6 +59,7 @@ public class AppointmentService {
     private final UserRepository userRepository;
     private final AesGcmService aesGcmService;
     private final AppointmentMapper appointmentMapper;
+    private final RealtimePusher realtimePusher;
 
     @Transactional
     public AppointmentResponse book(BookAppointmentRequest request, UserPrincipal principal) {
@@ -327,11 +330,25 @@ public class AppointmentService {
             Appointment saved = appointmentRepository.saveAndFlush(appointment);
             Appointment details = appointmentRepository.findByIdWithDetails(saved.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+            broadcastQueue(session);
             boolean includeReason = bookedByUserId.equals(patient.getUser().getId());
             return appointmentMapper.toResponse(details, includeReason);
         } catch (DataIntegrityViolationException ex) {
             throw bookingConflict(ex);
         }
+    }
+
+    private void broadcastQueue(ChannelSession session) {
+        short numbersLeft = (short) Math.max(0, session.getMaxPatients() - session.getLastNumberIssued());
+        realtimePusher.broadcastQueueUpdate(QueueUpdatePayload.builder()
+                .sessionId(session.getId())
+                .nowServingNumber((int) session.getNowServingNumber())
+                .status(session.getStatus())
+                .delayMinutes((int) session.getDelayMinutes())
+                .lastNumberIssued((int) session.getLastNumberIssued())
+                .numbersLeft((int) numbersLeft)
+                .updatedAt(OffsetDateTime.now())
+                .build());
     }
 
     private void assertBookingWindowOpen(ChannelSession session) {
