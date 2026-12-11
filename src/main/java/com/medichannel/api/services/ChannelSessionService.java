@@ -236,13 +236,7 @@ public class ChannelSessionService {
         ChannelSession session = channelSessionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
-        // Doctors may delay only their own sessions; managers use SESSION_UPDATE without ownership.
-        doctorRepository.findByUserId(principal.getId()).ifPresent(caller -> {
-            if (!caller.getId().equals(session.getDoctor().getId())) {
-                throw new AccessDeniedException("Insufficient permissions");
-            }
-        });
-
+        // Delay is a manager action (SESSION_UPDATE); doctors cannot delay sessions.
         if (SessionStatus.CANCELLED.name().equals(session.getStatus())
                 || SessionStatus.COMPLETED.name().equals(session.getStatus())) {
             throw new BadRequestException("Cannot delay a " + session.getStatus() + " session");
@@ -274,6 +268,7 @@ public class ChannelSessionService {
                 )
         );
 
+        broadcastQueue(details);
         return channelSessionMapper.toResponse(details);
     }
 

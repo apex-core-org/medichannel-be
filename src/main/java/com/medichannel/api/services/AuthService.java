@@ -109,7 +109,7 @@ public class AuthService {
         return toUserSummary(user);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public AuthResponse login(LoginRequest request, String ipAddress) {
         String identifier = request.getEmail() == null ? "" : request.getEmail().trim();
         String identifierType = PHONE_LOGIN.matcher(identifier).matches() ? "phone" : "email";

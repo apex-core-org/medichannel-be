@@ -115,7 +115,7 @@ public class ChannelSessionController {
     }
 
     @PostMapping("/{id}/delay")
-    @PreAuthorize("hasAnyAuthority('SESSION_UPDATE', 'QUEUE_WRITE')")
+    @PreAuthorize("hasAuthority('SESSION_UPDATE')")
     public ResponseEntity<ApiResponse<ChannelSessionResponse>> delay(
             @PathVariable Long id,
             @Valid @RequestBody DelayChannelSessionRequest request,
